@@ -1,0 +1,45 @@
+name: Ενημέρωση σελίδας
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1-5"   # καθημερινές, νωρίς το πρωί ώρα Ελλάδας
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Ψάξε για νέα έγγραφα
+        if: github.event_name != 'push'
+        env:
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
+        run: python3 robot.py
+      - name: Αποθήκευσε τις αλλαγές
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html seen.json
+          git diff --cached --quiet || (git commit -m "Αυτόματη ενημέρωση" && git push)
+      - name: Ετοίμασε τη σελίδα
+        run: mkdir _site && cp index.html _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+      - id: deployment
+        uses: actions/deploy-pages@v4
