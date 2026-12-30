@@ -29,14 +29,17 @@ h1{font-size:clamp(36px,5.2vw,58px);line-height:1.04;font-weight:750;letter-spac
 .say p{margin-top:16px;max-width:33ch;font-size:18px;line-height:1.5}
 .say .go{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:22px;font-weight:600}
 .say .go a{padding:9px 0}
+.hint{display:flex;justify-content:flex-end;margin-bottom:36px}.hint span{position:relative;width:376px;text-align:center;background:var(--ink);color:#fff;border-radius:14px;padding:11px 18px;font-size:20px;font-weight:750;line-height:1.25}.hint span::after{content:"";position:absolute;left:50%;bottom:-9px;width:20px;height:20px;margin-left:-10px;background:var(--ink);border-radius:3px;transform:rotate(45deg)}
 .shelf{display:flex;align-items:flex-end;gap:8px}
 .shelf svg{width:120px;flex:none;margin-right:6px;display:block}
 .board{height:22px;background:linear-gradient(#efc193 0 5px,var(--wood) 5px 15px,var(--wood2) 15px);margin-inline:calc(50% - 50vw);box-shadow:0 9px 0 #00000010}
 .kl{appearance:none;border:0;cursor:pointer;font:inherit;color:var(--ink);width:88px;height:290px;padding:18px 12px 16px;border-radius:7px 7px 2px 2px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#ffffff59 0 7px,#fff0 7px 82%,#3b2d4726 82%),var(--c);transition:transform .25s}
 .kl:nth-of-type(2){height:272px}.kl:nth-of-type(4){height:280px}
 .kl span{flex:1;width:100%;background:#fffdfb;border-radius:4px;display:grid;place-items:center;writing-mode:vertical-rl;transform:rotate(180deg);font-weight:600;font-size:17px;line-height:1.2;text-align:center;padding:8px 4px}
-.kl i{width:30px;height:30px;border-radius:50%;margin-top:14px;background:#3b2d4759;border:5px solid #fff9;flex:none}
-.kl:hover{transform:translateY(-6px)}
+.kl i{width:36px;height:36px;border-radius:50%;margin-top:12px;background:#fffdfb;border:3px solid #3b2d4766;flex:none;display:grid;place-items:center;font-style:normal;font-weight:750;font-size:16px;line-height:1}
+.kl{animation:hop .6s ease-out .7s}.kl:nth-of-type(2){animation-delay:.85s}.kl:nth-of-type(3){animation-delay:1s}.kl:nth-of-type(4){animation-delay:1.15s}@keyframes hop{40%{transform:translateY(-16px)}}
+.kl:hover{transform:translateY(-10px)}.kl:active{transform:translateY(-4px)}
+.kl[aria-pressed=true] i{background:var(--ink);color:#fff;border-color:#fff}
 .kl[aria-pressed=true]{transform:translateY(-20px);box-shadow:0 20px 0 #3b2d471a}
 
 .main{padding-block:60px 64px}
@@ -79,12 +82,12 @@ form output{width:100%;font-size:15px}
 footer{padding-block:34px 44px;font-size:14.5px;color:var(--soft)}
 footer .in{display:flex;flex-wrap:wrap;gap:14px 48px;justify-content:space-between;align-items:end}
 footer p{max-width:64ch}footer .by{color:var(--ink);font-weight:500}
-@media(max-width:960px){.main .in{grid-template-columns:minmax(0,1fr);gap:44px}header .in{gap:24px}.shelf svg{display:none}.kl{width:74px}
+@media(max-width:960px){.main .in{grid-template-columns:minmax(0,1fr);gap:44px}header .in{gap:24px}.shelf svg{display:none}.kl{width:74px}.hint span{width:320px}
 aside nav{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}aside a.big+a+a{border-top:0}}
-@media(max-width:680px){header .in{grid-template-columns:minmax(0,1fr);gap:30px}.say{padding:0}.shelf{justify-content:center;gap:7px}.kl{flex:1 1 0;max-width:86px;height:224px;padding:12px 8px}.kl:nth-of-type(2){height:210px}.kl:nth-of-type(4){height:217px}.kl span{font-size:15.5px}.kl i{width:26px;height:26px;margin-top:10px}
+@media(max-width:680px){header .in{grid-template-columns:minmax(0,1fr);gap:30px}.say{padding:0}.shelf{justify-content:center;gap:7px}.kl{flex:1 1 0;max-width:86px;height:224px;padding:12px 8px}.kl:nth-of-type(2){height:210px}.kl:nth-of-type(4){height:217px}.kl span{font-size:15.5px}.kl i{width:32px;height:32px;margin-top:8px;font-size:15px}.hint{justify-content:center;margin-bottom:32px}.hint span{width:100%;max-width:365px;font-size:18px;padding-inline:10px}
 .main{padding-block:44px}.top input{width:100%}article{grid-template-columns:minmax(0,1fr);gap:14px}.tag{display:inline-flex;gap:10px;align-items:baseline;justify-self:start;padding:6px 14px}.tag b{font-size:18px}
 .news .in{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADbElEQVR4AexXS0iUURg99/fXzPJRhJVBJVQUkUWrCHpQ9CYI2gU9qFUQbWoXSbULih6roKCgZUS06TGrNEgqqnEyopQcS3J8gKNp6sz43+65emX+O/2aj3HV4Pnvuefc+53DrwvHQdpHNn4oSdZHLio8TzbUtiYbInJqoGbVR56ruReZkRaJkQKphsieVMr5BIFKhZ2AKMWUfdQsgZ1qbiUzmGVG6wLJ+rpdEngCIcqMkbVVZTDLlHBkU2QOhHc3a4EBg6WUd+SPT3OdZEoeVWcWKkzvj3oTyUTqiAOJDenJjd1A5VuBszV+UKOXfvZvvHmgGzd+vMHlplc+UKPnu6Oy+TfgK/CuQ+B3yndMb6jR05tRHnU97ej3MgdQo2dd3eAIiCXpYmFe+s7P6UmvH8nu10h0VflAjd5sN3iA7TGbb8CfMrw7tX0xrh9aqUE+LGOwtw4DnSEk4tU+UKNnzh1etw/ntp7QIDe6vQYWsA+avef1GpqxjuZlHB4Wxl1g+B7yFmxB/tKDGuRGH+86iQKbdThL5C3YPN7ckfMTLjAyYZLkf4HAN/DmWxeefezQIB/vm66N1eNl9IMGedD94AKNaQUUtwckYtXojz7UILf9SOwrqqPvNcht3+wDC5gDQWsiVqXDWYI86NxY+oQLjDX4X/3AAgO/4vh8/6YGuT2wPe7hzLUeDXLb74v34dW1Fxrktm/2gQU6al+jt+W7Brm5YNZQTQJfmjwNcqObtbkmiq6mTg1yo9trYIE5K9Ygt7BYg9y+uLEiF/NKhAa57c+vKMOMkpka5LZv9oEFCkrLsPbkeQ1yc8Gs5YtycO9CoQa50c1atKgY2y7s1iA3ur0GFrAPZmufUWBFkUSBmxlHjV5OfjmEMzPjADV6S/OLke9kDqBGz77IAq0Uu9saEX5yE51VV3EgdgWHOvygRq829ABfwgJfIwU+UKPXFrqNTeGX2BGp8YEaPWYwi5kKreqfUhlWBL3xFniDSdKsghnM0iFShtUbELrArJKFcHJytZ7NBzOYNZQhwo7r5t4CZLyotBzr9p7G+v1nsgpmMIuZzHZE+aqogHMc0/wRUhxjtvoVAO6yNY8EsBdS/sx6D5XBLHd5xWNmOXwQ7rKKp67rrVbflC4phNQraqM+WQzdl216psQlZjBrSAf+AAAA//9YkMdJAAAABklEQVQDAJeKAt9eDYHiAAAAAElFTkSuQmCC">
@@ -99,11 +102,14 @@ aside nav{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}aside a.big+a+a{
  <div class="in">
   <div class="say">
    <h1>Το ράφι της διεύθυνσης</h1>
-   <p>Τα ΦΕΚ που χρειάζεται η διεύθυνση του σχολείου, μαζεμένα και με δυο λόγια. Διάλεξε κλασέρ.</p>
+   <p>Τα ΦΕΚ που χρειάζεται η διεύθυνση του σχολείου, μαζεμένα και με δυο λόγια.</p>
    <div class="go"><a href="#links">Χρήσιμοι σύνδεσμοι</a><a href="#news">Εβδομαδιαίο email</a></div>
   </div>
+  <div class="pick">
+  <p class="hint"><span id="hint">Πάτα ένα κλασέρ να ανοίξει</span></p>
   <div class="shelf" id="shelf" role="group" aria-label="Κατηγορίες ΦΕΚ">
    <svg viewBox="0 0 120 200" aria-hidden="true"><path d="M60 130C58 90 60 60 66 26" stroke="#5f9477" stroke-width="4" fill="none"/><path d="M62 104C30 104 12 84 10 56c30 0 50 18 52 48z" fill="#8fc2a2"/><path d="M62 104C44 92 28 76 10 56c-1 30 20 48 52 48z" fill="#74ab8a"/><path d="M61 84c30-2 48-20 50-48-30 2-48 18-50 48z" fill="#a5cfb4"/><path d="M61 84c16-12 32-28 50-48 0 30-20 46-50 48z" fill="#82b897"/><path d="M65 48C50 38 48 20 58 4c14 12 18 28 7 44z" fill="#8fc2a2"/><path d="M60 132c22-2 36-12 42-32-24 0-38 12-42 32z" fill="#8fc2a2"/><path d="M26 126h68l-8 74H34z" fill="#fff6f1"/><path d="M74 126h20l-8 74H70z" fill="#ecd2c8"/><path d="M21 120h78v16H21z" fill="#fffdfb"/><path d="M76 120h23v16H76z" fill="#f1dcd3"/></svg>
+  </div>
   </div>
  </div>
  <div class="board"></div>
@@ -156,7 +162,7 @@ const day=s=>{const[y,m,d]=s.split('-');return new Date(y,m-1,d)};
 const fmt=s=>day(s).toLocaleDateString('el-GR',{day:'numeric',month:'long',year:'numeric'});
 const safe=u=>/^https:\/\//.test(u)?esc(u):'#';
 let cat='';
-$('shelf').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,v])=>`<button type="button" class="kl" data-k="${k}" aria-pressed="false" aria-label="${v}" style="--c:var(--${k})"><span>${v}</span><i></i></button>`).join(''));
+$('shelf').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,v])=>`<button type="button" class="kl" data-k="${k}" aria-pressed="false" aria-label="${v}, ${D.feks.filter(f=>f.cats.includes(k)).length} έγγραφα" style="--c:var(--${k})"><span>${v}</span><i>${D.feks.filter(f=>f.cats.includes(k)).length}</i></button>`).join(''));
 $('nav').innerHTML=L.map(([a,b,u],i)=>`<a href="${u}" target="_blank" rel="noopener"${i<2?' class="big"':''}><b>${a}</b><small>${b}</small></a>`).join('');
 $('upd').textContent=fmt(D.updated);
 const items=[...D.feks].sort((a,b)=>b.date.localeCompare(a.date));
@@ -165,6 +171,7 @@ const draw=()=>{
  const r=items.filter(f=>{const t=norm([f.no,f.act,f.title,f.sum,...f.pts,...f.cats.map(c=>C[c])].join(' '));return(!cat||f.cats.includes(cat))&&w.every(x=>t.includes(x))});
  $('ht').textContent=cat?C[cat]:'ΦΕΚ και εγκύκλιοι';
  $('n').textContent=r.length?r.length>1?`${r.length} έγγραφα, πρώτα τα πιο πρόσφατα`:'1 έγγραφο':'Δεν βρέθηκε έγγραφο. Δοκίμασε άλλη λέξη ή άνοιξε όλα τα κλασέρ.';
+ $('hint').textContent=cat?'Πάτα το ξανά για όλα':'Πάτα ένα κλασέρ να ανοίξει';
  $('all').hidden=!cat&&!w.length;
  document.querySelectorAll('.kl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cat));
  $('list').innerHTML=r.map(f=>{const c=C[cat]?cat:f.cats[0],age=(Date.now()-day(f.date))/864e5;
