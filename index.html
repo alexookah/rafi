@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Το ράφι της διεύθυνσης</title>
 <meta name="claude:search" content="Συλλογή ΦΕΚ και εγκυκλίων για διευθυντές και υποδιευθυντές σχολείων, με σύντομες περιλήψεις. Ένα ράφι με τέσσερα χρωματιστά κλασέρ ανοίγει τις κατηγορίες: μετακινήσεις, προσωπικό, λειτουργία σχολείου, εξετάσεις και αξιολόγηση. Έχει αναζήτηση και χρήσιμους συνδέσμους, σε απαλά παστέλ χρώματα.">
-<meta name="description" content="Τα ΦΕΚ που χρειάζεται η διεύθυνση του σχολείου, μαζεμένα και με δυο λόγια.">
+<meta name="description" content="Όλα τα ΦΕΚ σχετικά με την εκπαίδευση, μαζεμένα σε ένα σημείο.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;750&display=swap">
 <style>
@@ -54,7 +54,7 @@ article{display:grid;grid-template-columns:112px minmax(0,1fr);gap:22px;padding-
 .tag b{display:block;font-size:21px;font-weight:750}.tag small{font-size:13.5px}.tag.eg b{font-size:17px}
 h3{font-size:20px;line-height:1.3;font-weight:600;text-wrap:pretty}
 .new{display:inline-block;background:#b52f57;color:#fff;font-size:13px;font-weight:600;border-radius:10px;padding:1px 9px;margin-left:8px;vertical-align:3px}
-article p{margin-top:8px;max-width:64ch}
+article p{margin-top:8px;max-width:64ch}p,li{text-wrap:pretty}
 .meta{color:var(--soft);font-size:14.5px}
 details{margin-top:10px}
 summary{cursor:pointer;font-weight:600;padding:9px 0;color:var(--link)}
@@ -66,7 +66,7 @@ aside h2{font-size:22px;margin-bottom:12px}
 aside a{display:block;color:var(--ink);text-decoration:none;padding:10px 0;border-top:1px solid #f1d3c8;line-height:1.35}
 aside a b{font-weight:600;display:block}aside a small{font-size:14px;color:var(--soft)}
 aside a:hover b{text-decoration:underline}
-aside a.big{border:0;background:var(--met);border-radius:12px;padding:13px 16px;margin-bottom:10px}
+aside a.big{border:0;background:var(--met);border-radius:12px;padding:13px 14px;margin:0 -14px 10px}
 aside a.big+a.big{background:var(--pro)}aside a.big small{color:var(--ink)}
 aside a.big+a:not(.big){border:0}
 
@@ -75,16 +75,17 @@ aside a.big+a:not(.big){border:0}
 .news p{margin-top:10px;max-width:46ch}
 form{display:flex;flex-wrap:wrap;gap:10px}
 form label{width:100%;font-weight:600}
-form input{flex:1 1 210px;font:inherit;height:50px;border-radius:25px;border:1.5px solid #8fa9c4;padding:0 20px;background:#fff;color:var(--ink)}
+form input{flex:1 1 150px;font:inherit;height:50px;border-radius:25px;border:1.5px solid #8fa9c4;padding:0 20px;background:#fff;color:var(--ink)}
 form button{font:inherit;font-weight:600;height:50px;border:0;border-radius:25px;padding:0 28px;background:var(--ink);color:#fff;cursor:pointer}
 form :disabled{cursor:not-allowed}form input:disabled{background:#eef4fa}form button:disabled{background:#75667f}
 form output{width:100%;font-size:15px}
 footer{padding-block:34px 44px;font-size:14.5px;color:var(--soft)}
 footer .in{display:flex;flex-wrap:wrap;gap:14px 48px;justify-content:space-between;align-items:end}
 footer p{max-width:64ch}footer .by{color:var(--ink);font-weight:500}
+@media(min-width:1100px){.by{text-align:right}}
 @media(max-width:960px){.say{padding-bottom:52px}.main .in{grid-template-columns:minmax(0,1fr);gap:44px}header .in{gap:24px}.shelf svg{display:none}.kl{width:74px}.hint span{width:320px}
-aside nav{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}aside a.big+a+a{border-top:0}}
-@media(max-width:680px){header .in{grid-template-columns:minmax(0,1fr);gap:30px}.say{padding:0}.shelf{justify-content:center;gap:7px}.kl{flex:1 1 0;max-width:86px;height:224px;padding:12px 8px}.kl:nth-of-type(2){height:210px}.kl:nth-of-type(4){height:217px}.kl span{font-size:15.5px}.kl i{width:32px;height:32px;margin-top:8px;font-size:15px}.hint{justify-content:center;margin-bottom:32px}.hint span{width:100%;max-width:365px;font-size:18px;padding-inline:10px}
+aside nav{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}aside a.big{padding-inline:10px;margin-inline:-10px}aside a.big+a+a{border-top:0}}
+@media(max-width:680px){aside{padding-inline:20px}header .in{grid-template-columns:minmax(0,1fr);gap:30px}.say{padding:0}.shelf{justify-content:center;gap:7px}.kl{flex:1 1 0;max-width:86px;height:224px;padding:12px 8px}.kl:nth-of-type(2){height:210px}.kl:nth-of-type(4){height:217px}.kl span{font-size:15.5px}.kl i{width:32px;height:32px;margin-top:8px;font-size:15px}.hint{justify-content:center;margin-bottom:32px}.hint span{width:100%;max-width:365px;font-size:18px;padding-inline:10px}
 .main{padding-block:44px}.top input{width:100%}article{grid-template-columns:minmax(0,1fr);gap:14px}.tag{display:inline-flex;gap:10px;align-items:baseline;justify-self:start;padding:6px 14px}.tag b{font-size:18px}
 .news .in{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
@@ -102,7 +103,7 @@ aside nav{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}aside a.big+a+a{
  <div class="in">
   <div class="say">
    <h1>Το ράφι της διεύθυνσης</h1>
-   <p>Τα ΦΕΚ που χρειάζεται η διεύθυνση του σχολείου, μαζεμένα και με δυο λόγια.</p>
+   <p>Όλα τα ΦΕΚ σχετικά με την εκπαίδευση, μαζεμένα σε ένα σημείο.</p>
    <div class="go"><a href="#links">Χρήσιμοι σύνδεσμοι</a><a href="#news">Εβδομαδιαίο email</a></div>
   </div>
   <div class="pick">
@@ -158,12 +159,14 @@ const L=[['Webmail','Αλληλογραφία ΠΣΔ','https://webmail.sch.gr'],
 ['e-Εγγραφές','Ηλεκτρονικές αιτήσεις για Λύκειο','https://e-eggrafes.minedu.gov.gr'],['Διαδραστικά βιβλία','Ψηφιακά σχολικά βιβλία','https://ebooks.edu.gr'],
 ['Διαύγεια','Αποφάσεις του Δημοσίου','https://diavgeia.gov.gr'],['ΠΣΔ','Πανελλήνιο Σχολικό Δίκτυο','https://www.sch.gr']];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// Εμφάνιση: κανονική απόστροφος στο Β’ και αριθμοί που δεν χωρίζονται από τη λέξη τους
+const show=s=>esc(s).replace(/΄/g,'’').replace(/(\d) (?=[α-ωά-ώ])/g,'$1\u00a0');
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f΄’']/g,'').replace(/ς/g,'σ');
 const day=s=>{const[y,m,d]=s.split('-');return new Date(y,m-1,d)};
 const fmt=s=>day(s).toLocaleDateString('el-GR',{day:'numeric',month:'long',year:'numeric'});
 const safe=u=>/^https:\/\//.test(u)?esc(u):'#';
 let cat='';
-$('shelf').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,v])=>`<button type="button" class="kl" data-k="${k}" aria-pressed="false" aria-label="${v}, ${D.feks.filter(f=>f.cats.includes(k)).length} έγγραφα" style="--c:var(--${k})"><span>${v}</span><i>${D.feks.filter(f=>f.cats.includes(k)).length}</i></button>`).join(''));
+$('shelf').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,v])=>`<button type="button" class="kl" data-k="${k}" aria-pressed="false" aria-label="${v}, ${D.feks.filter(f=>f.cats.includes(k)).length} έγγραφα" style="--c:var(--${k})"><span>${v.replace(', ',',<br>')}</span><i>${D.feks.filter(f=>f.cats.includes(k)).length}</i></button>`).join(''));
 $('nav').innerHTML=L.map(([a,b,u],i)=>`<a href="${u}" target="_blank" rel="noopener"${i<2?' class="big"':''}><b>${a}</b><small>${b}</small></a>`).join('');
 $('upd').textContent=fmt(D.updated);
 const items=[...D.feks].sort((a,b)=>b.date.localeCompare(a.date));
@@ -176,7 +179,7 @@ const draw=()=>{
  $('all').hidden=!cat&&!w.length;
  document.querySelectorAll('.kl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cat));
  $('list').innerHTML=r.map(f=>{const c=C[cat]?cat:f.cats[0],age=(Date.now()-day(f.date))/864e5;
- return `<article style="--c:var(--${esc(c)})"><div class="tag${f.no.includes("΄")?"":" eg"}"><b>${esc(f.no)}</b><small>${esc(f.date.slice(0,4))}</small></div><div><h3>${esc(f.title)}${age<30?'<span class="new">Νέο</span>':''}</h3><p class="meta">${esc(f.act)}, ${fmt(f.date)}</p><p>${esc(f.sum)}</p>${f.auto?'<p class="meta">Αυτόματη περίληψη, δεν έχει ελεγχθεί ακόμη.</p>':''}${f.pts.length?`<details${f.open||w.length?' open':''}><summary>Τι να κρατήσεις</summary><ul>${f.pts.map(p=>`<li${p.startsWith('Λεωφορείο')?' style="font-weight:700"':''}>${esc(p)}</li>`).join('')}</ul></details>`:''}<a class="open" href="${safe(f.url)}" target="_blank" rel="noopener">${esc(f.label||(f.no.includes('΄')?'Άνοιγμα από το Εθνικό Τυπογραφείο':'Άνοιγμα της εγκυκλίου'))}</a></div></article>`}).join('');
+ return `<article style="--c:var(--${esc(c)})"><div class="tag${f.no.includes("΄")?"":" eg"}"><b>${show(f.no)}</b><small>${esc(f.date.slice(0,4))}</small></div><div><h3>${show(f.title)}${age<30?'<span class="new">Νέο</span>':''}</h3><p class="meta">${esc(f.act)}, ${fmt(f.date)}</p><p>${show(f.sum)}</p>${f.auto?'<p class="meta">Αυτόματη περίληψη, δεν έχει ελεγχθεί ακόμη.</p>':''}${f.pts.length?`<details${f.open||w.length?' open':''}><summary>Τι να κρατήσεις</summary><ul>${f.pts.map(p=>`<li${p.startsWith('Λεωφορείο')?' style="font-weight:700"':''}>${show(p)}</li>`).join('')}</ul></details>`:''}<a class="open" href="${safe(f.url)}" target="_blank" rel="noopener">${esc(f.label||(f.no.includes('΄')?'Άνοιγμα από το Εθνικό Τυπογραφείο':'Άνοιγμα της εγκυκλίου'))}</a></div></article>`}).join('');
 };
 $('shelf').onclick=e=>{const b=e.target.closest('.kl');if(!b)return;cat=cat===b.dataset.k?'':b.dataset.k;draw();if(cat)$('feks').scrollIntoView()};
 $('q').oninput=draw;
