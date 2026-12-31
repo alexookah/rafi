@@ -217,9 +217,9 @@ const day=s=>{const[y,m,d]=s.split('-');return new Date(y,m-1,d)};
 const fmt=s=>day(s).toLocaleDateString('el-GR',{day:'numeric',month:'long',year:'numeric'});
 const safe=u=>/^https:\/\//.test(u)?esc(u):'#';
 // search:start  Βρίσκει τα πιο σχετικά έγγραφα για μια ερώτηση. Το ελέγχει το tests/search.test.mjs.
-const STOP=new Set(norm('ο η το οι τα του τησ των τον την τη στο στη στην στον στα στουσ στισ ενασ μια ενα εναν και κι ή να θα δεν μη μην με σε για από απο ως που πως πώς τι ποιος ποια ποιο ποιοι ποιες ποιους ποιον πόσο πόσος πόση πόσοι πόσες πόσα πόσους πότε πού αν όταν είναι ειμαι εχω έχει έχουμε έχουν υπάρχει μπορώ μπορεί μπορούμε μπορούν πρέπει χρειάζεται χρειάζονται θέλω θέλει θέλουμε κάνω κάνει κάνουμε κάνουν γίνεται γίνονται γίνει ισχύει λέει μου σου μας σας τους τις αυτό αυτά εγώ εμείς ένας κάθε πριν μετά μέχρι έως πρώτα πια λίγο πολύ άλλο άλλη όλα όλες κάποιος κάποιο κάτι παίρνω παίρνει παίρνουμε παίρνουν βάζω βάζει βάλω παρακαλώ βρες δείξε πες φεκ εγκύκλιος εγκύκλιο σχολείο σχολεία σχολείου').split(' '));
+const STOP=new Set(norm('ο η το οι τα του τησ των τον την τη στο στη στην στον στα στουσ στισ ενασ μια ενα εναν και κι ή να θα δεν μη μην με σε για από απο ως που πως πώς τι ποιος ποια ποιο ποιοι ποιες ποιους ποιον πόσο πόσος πόση πόσοι πόσες πόσα πόσους πότε πού αν όταν είναι ειμαι εχω έχει έχουμε έχουν υπάρχει μπορώ μπορεί μπορούμε μπορούν πρέπει χρειάζεται χρειάζονται θέλω θέλει θέλουμε κάνω κάνει κάνουμε κάνουν γίνεται γίνονται γίνει ισχύει λέει μου σου μας σας τους τις αυτό αυτά εγώ εμείς ένας κάθε πριν μετά μέχρι έως πρώτα πια λίγο πολύ άλλο άλλη όλα όλες κάποιος κάποιο κάτι ενός μιας μάθω μάθουμε ξέρω ξέρεις ξέρουμε βρω βρούμε ψάχνω ψάχνουμε ρωτήσω σχετικά σχετικό λοιπόν γεια καλημέρα παίρνω παίρνει παίρνουμε παίρνουν βάζω βάζει βάλω παρακαλώ βρες δείξε πες φεκ εγκύκλιος εγκύκλιο σχολείο σχολεία σχολείου').split(' '));
 const ENDS=['ματοσ','ματων','ματα','ουμε','ουσ','εισ','εων','ουν','ειτε','ετε','μα','ων','οσ','ου','οι','εσ','ασ','ησ','ισ','εω','ει','α','η','ο','ε','ι','υ','ω'];
-const stem=w=>{if(/\d/.test(w))return w;const e=ENDS.find(e=>w.endsWith(e)&&w.length-e.length>=3);return e?w.slice(0,-e.length):w};
+const stem=w=>{if(/\d/.test(w))return w;const e=ENDS.find(e=>w.endsWith(e)&&w.length-e.length>=3);const s=e?w.slice(0,-e.length):w;return s.length>4&&s.endsWith('ι')?s.slice(0,-1):s}; // παιδί, παιδιά, παιδιού
 const stems=s=>[...new Set(norm(s).split(/[^a-zα-ω0-9]+/).filter(w=>w.length>1&&!STOP.has(w)).map(stem))];
 // Ίδια λέξη, ή λέξη της ίδιας οικογένειας (αξιολογώ, αξιολόγηση)
 const same=(a,b)=>a===b?1:Math.min(a.length,b.length)>=5&&(a.startsWith(b)||b.startsWith(a))?.7:0;
@@ -305,12 +305,12 @@ const cancel=()=>{if(rec){rec.off=true;rec.abort()}};
 const listen=()=>{
  if(rec){rec.stop();return}
  if(synth)synth.cancel();
- let heard='',why='',live=null;const me=rec=new SR();me.lang='el-GR';me.interimResults=true;
+ let heard='',why='',live=null,open=false;const me=rec=new SR();me.lang='el-GR';me.interimResults=true;
  const done=()=>{rec=null;$('cmic').setAttribute('aria-pressed',false)};
  me.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join(' ').trim();if(!heard)return;live=live||bubble('',true);live.classList.add('live');live.textContent=heard;live.scrollIntoView({block:'end'})};
- me.onerror=e=>{why=e.error};
+ me.onaudiostart=()=>{open=true};me.onerror=e=>{why=e.error};
  me.onend=()=>{if(rec===me)done();if(me.off){if(live)live.remove();return}
-  if(!heard){status(WHY[why||'no-speech']||`Το μικρόφωνο δεν δούλεψε (${why}). Γράψε την ερώτησή σου.`);return}
+  if(!heard){status(WHY[why||(open?'no-speech':'audio-capture')]||`Το μικρόφωνο δεν δούλεψε (${why}). Γράψε την ερώτησή σου.`);return}
   live.classList.remove('live');status('');const r=reply(heard);speak(r[0]?name(r[0]):'Δεν βρήκα κάτι σχετικό.')};
  $('cmic').setAttribute('aria-pressed',true);status('Σε ακούω…');
  try{me.start()}catch{done();status(WHY['service-not-allowed'])}
