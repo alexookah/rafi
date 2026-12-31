@@ -56,6 +56,11 @@ footer{padding-bottom:110px!important}
 body:has(#chat[open]){overflow:hidden}
 #chat{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:linear-gradient(#fde9e0,var(--wall));color:var(--ink)}
 #chat[open]{display:flex;flex-direction:column}
+/* Η συζήτηση ανοίγει σαν κύκλος από το κουμπί που πάτησες (--x, --y) και κλείνει πάλι εκεί */
+#chat{clip-path:circle(0 at var(--x,90%) var(--y,95%));transition:clip-path .32s ease-in,display .32s allow-discrete,overlay .32s allow-discrete}
+#chat[open]{clip-path:circle(145% at var(--x,90%) var(--y,95%));transition-duration:.6s;transition-timing-function:cubic-bezier(.3,.1,.2,1)}
+@starting-style{#chat[open]{clip-path:circle(0 at var(--x,90%) var(--y,95%))}}
+#chat[open]>*{animation:rise .45s ease-out .16s backwards}#chat[open]>.cfoot{animation-delay:.26s}@keyframes rise{from{opacity:0;transform:translateY(22px)}}
 #chat>*{width:100%;max-width:900px;margin-inline:auto;padding-inline:max(18px,env(safe-area-inset-left,0px))}
 .chead{display:flex;justify-content:space-between;align-items:center;padding-block:calc(14px + env(safe-area-inset-top,0px)) 10px}
 #cx{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:inherit;cursor:pointer;display:grid;place-items:center}
@@ -333,7 +338,7 @@ const cards=(f,text)=>{for(const x of f)$('log').insertAdjacentHTML('beforeend',
 const reply=text=>{const r=rank(ix,text),b=bubble(r.length?'Μάλλον ψάχνεις:':'Δεν βρήκα κάτι σχετικό. Δοκίμασε με άλλα λόγια.');cards(r,text);settle(b);return r};
 const ask=text=>{bubble(esc(text),true);return reply(text)};
 const status=t=>{$('cs').textContent=t};
-const openChat=()=>{if($('chat').open)return;if(!$('log').children.length)bubble(`Γεια! Πες μου τι ψάχνεις και θα σου βρω το ΦΕΚ ή την εγκύκλιο.<div class="chips">${TRY.map(t=>`<button type="button" data-try>${t}</button>`).join('')}</div>`);
+const openChat=from=>{if($('chat').open)return;const b=from.getBoundingClientRect();$('chat').style.setProperty('--x',b.x+b.width/2+'px');$('chat').style.setProperty('--y',b.y+b.height/2+'px');if(!$('log').children.length)bubble(`Γεια! Πες μου τι ψάχνεις και θα σου βρω το ΦΕΚ ή την εγκύκλιο.<div class="chips">${TRY.map(t=>`<button type="button" data-try>${t}</button>`).join('')}</div>`);
  $('chat').showModal();(SR?$('cmic'):$('ci')).focus()};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const WHY={'not-allowed':'Δεν δόθηκε άδεια για το μικρόφωνο. Γράψε την ερώτησή σου.','service-not-allowed':'Αυτός ο browser δεν επιτρέπει αναγνώριση φωνής. Γράψε την ερώτησή σου.',
@@ -354,8 +359,9 @@ const listen=()=>{
  $('cmic').setAttribute('aria-pressed',true);status('Σε ακούω…');
  try{me.start()}catch{done();status(WHY['service-not-allowed'])}
 };
-if(SR){$('mic').hidden=$('cmic').hidden=$('micn').hidden=false;$('cmic').onclick=listen;$('mic').onclick=()=>{openChat();if(!rec)listen()}}
-$('fab').onclick=openChat;// Το μικρόφωνο κλείνει αμέσως, όπως κι αν κλείσει το παράθυρο (κουμπί, Esc, σύνδεσμος)
+if(SR){$('mic').hidden=$('cmic').hidden=$('micn').hidden=false;$('cmic').onclick=listen;$('mic').onclick=()=>{openChat($('mic'));if(!rec)listen()}}
+$('fab').onclick=()=>openChat($('fab'));
+// Το μικρόφωνο κλείνει αμέσως, όπως κι αν κλείσει το παράθυρο (κουμπί, Esc, σύνδεσμος)
 const hush=()=>{cancel();if(synth)synth.cancel();status('')};
 $('cx').onclick=()=>{hush();$('chat').close()};$('chat').oncancel=$('chat').onclose=hush;
 $('cf').onsubmit=e=>{e.preventDefault();const t=$('ci').value.trim();if(!t)return;cancel();$('ci').value='';status('');ask(t)};
