@@ -50,9 +50,33 @@ input::placeholder{color:#7b6c85;opacity:1}
 .ask{display:flex;gap:8px;max-width:100%}.ask input{width:290px;flex:1 1 auto}
 #mic{flex:none;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:var(--ink);cursor:pointer;display:grid;place-items:center}
 #mic svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
-#mic[aria-pressed=true]{background:#b52f57;animation:beat 1.2s infinite}@keyframes beat{50%{box-shadow:0 0 0 8px #b52f5733}}
-#micn{margin-top:8px}
-.say2{font:inherit;font-weight:600;color:var(--link);background:none;border:0;padding:8px 0;margin-right:22px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.mute .say2{display:none}
+#fab{position:fixed;z-index:5;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;height:60px;padding:0 24px 0 20px;border:3px solid #fff;border-radius:30px;background:var(--link);color:#fff;font:inherit;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 6px 22px #3b2d4755}
+#fab:hover{background:var(--ink)}#fab svg,#chat button>svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+footer{padding-bottom:110px!important}
+body:has(#chat[open]){overflow:hidden}
+#chat{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:linear-gradient(#fde9e0,var(--wall));color:var(--ink)}
+#chat[open]{display:flex;flex-direction:column}
+#chat>*{width:100%;max-width:820px;margin-inline:auto;padding-inline:max(18px,env(safe-area-inset-left,0px))}
+.chead{display:flex;justify-content:space-between;align-items:center;padding-block:calc(14px + env(safe-area-inset-top,0px)) 10px}
+#cx{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:inherit;cursor:pointer;display:grid;place-items:center}
+#log{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding-block:14px}
+#log>:first-child{margin-top:auto}
+.bub{align-self:flex-start;max-width:min(94%,640px);background:#fff;border-radius:22px 22px 22px 6px;padding:14px 18px;font-size:17px;overflow-wrap:anywhere}
+.bub.me{align-self:flex-end;max-width:82%;background:var(--ink);color:#fff;border-radius:22px 22px 6px 22px;font-size:19px}
+.bub.live{opacity:.65}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{font:inherit;font-size:15.5px;text-align:left;border:1.5px solid #cdbfd0;border-radius:20px;background:#fff;color:var(--link);font-weight:600;padding:9px 15px;cursor:pointer}
+.hitc{margin-top:12px;padding:14px 16px 6px;border-radius:14px;border-left:8px solid var(--c);background:color-mix(in srgb,var(--c) 20%,#fff)}
+.hitc b{font-size:15px}.hitc h3{margin-top:2px}.hitc p{margin-top:6px;font-size:16px}
+.hitc .act{display:flex;flex-wrap:wrap;gap:0 20px}.hitc .act>*{margin:0;padding:10px 0;font-size:16px;font-weight:600}
+.cfoot{padding-block:6px calc(14px + env(safe-area-inset-bottom,0px))}
+#cs{min-height:28px;text-align:center;font-weight:600}
+#cf{flex-wrap:nowrap;align-items:center;margin-top:6px}#cf button{flex:none;padding:0;display:grid;place-items:center}
+#cf input{height:56px;border-radius:28px}#cgo{width:56px;height:56px!important;border-radius:50%}
+#cmic{width:72px;height:72px!important;border-radius:50%!important;background:#b52f57!important}#cmic svg{width:32px!important;height:32px!important}
+#cmic[aria-pressed=true]{animation:beat 1.2s infinite}@keyframes beat{50%{box-shadow:0 0 0 14px #b52f5733}}
+#micn{margin-top:8px;font-size:13.5px;line-height:1.4;text-align:center}
+.say2{font:inherit;font-weight:600;color:var(--link);background:none;border:0;padding:8px 0;margin-right:22px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.mute .say2[data-say]{display:none}
 .stat{margin-top:8px;color:var(--soft);display:flex;flex-wrap:wrap;gap:0 14px;align-items:center;min-height:44px}
 .stat button{font:inherit;font-weight:600;color:var(--link);background:none;border:0;padding:10px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 article{display:grid;grid-template-columns:112px minmax(0,1fr);gap:22px;padding-block:28px;border-top:1px solid var(--line)}
@@ -129,7 +153,6 @@ aside nav{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}aside a.big{padd
 <main class="band main"><div class="in">
  <section id="feks" aria-labelledby="ht">
   <div class="top"><h2 id="ht">ΦΕΚ και εγκύκλιοι</h2><div class="ask"><input id="q" type="search" placeholder="Ρώτησε ή ψάξε, π.χ. συνοδοί" aria-label="Ρώτησε ή ψάξε σε ΦΕΚ και εγκυκλίους"><button id="mic" type="button" aria-label="Ρώτησε με τη φωνή σου" aria-pressed="false" title="Ρώτησε με τη φωνή σου" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button></div></div>
-  <p class="meta" id="micn" role="status" hidden></p>
   <div class="stat"><span id="n" role="status"></span><button id="all" type="button" hidden>Δείξε τα όλα</button></div>
   <div id="list"></div>
  </section>
@@ -164,6 +187,17 @@ aside nav{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}aside a.big{padd
 {"no": "Β΄ 1340", "date": "2002-10-16", "cats": ["pro"], "act": "Απόφαση Φ.353.1/324/105657/Δ1", "title": "Καθηκοντολόγιο: διευθυντής, υποδιευθυντής, Σύλλογος", "sum": "Οι αρμοδιότητες του διευθυντή, του υποδιευθυντή, των εκπαιδευτικών και του Συλλόγου Διδασκόντων. Παλιό, αλλά το επικαλούνται ακόμη οι νεότερες αποφάσεις.", "pts": [], "url": "https://ia37rg02wpsa01.blob.core.windows.net/fek/02/2002/20020201340.pdf", "ask": ["Ποια είναι τα καθήκοντα του διευθυντή;", "Τι κάνει ο υποδιευθυντής;", "Ποιος αντικαθιστά τον διευθυντή όταν λείπει;", "Τι γίνεται σε ισοψηφία στον Σύλλογο Διδασκόντων;", "Ποιος κρατάει τα πρακτικά του Συλλόγου;", "Τι υποχρεώσεις έχουν οι εκπαιδευτικοί;"], "words": ["αρμοδιότητες", "υποχρεώσεις", "ευθύνες", "ψηφοφορία", "συνεδρίαση", "πρακτικά", "αναπληρωτής διευθυντή", "εφημερία", "ποιος αποφασίζει"]}
 ]}
 </script>
+<button id="fab" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H11l-4.5 3.5v-3.5H4z"/></svg>Ρώτησέ με</button>
+<dialog id="chat" aria-labelledby="chatt">
+ <div class="chead"><h2 id="chatt">Ρώτησε το ράφι</h2><button id="cx" type="button" aria-label="Κλείσιμο"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div id="log" role="log" tabindex="0" aria-label="Συζήτηση"></div>
+ <div class="cfoot">
+  <p id="cs" role="status"></p>
+  <form id="cf"><button id="cmic" type="button" aria-label="Μίλησε" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button><input id="ci" type="text" autocomplete="off" placeholder="Γράψε την ερώτησή σου" aria-label="Η ερώτησή σου"><button id="cgo" aria-label="Ρώτησε"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+  <p class="meta" id="micn" hidden>Με το μικρόφωνο, ο browser μπορεί να στείλει τη φωνή σου στην εταιρεία του (π.χ. Google ή Apple). Η σελίδα δεν κρατά τίποτα.</p>
+ </div>
+</dialog>
+
 <script>
 {
 // Όταν στηθεί η φόρμα εγγραφής, μπαίνει εδώ η διεύθυνσή της.
@@ -202,7 +236,7 @@ const rank=(ix,text)=>{
  return r.filter(x=>x.s>=MIN&&x.s>=r[0].s*.4).slice(0,3).map(x=>x.f)};
 const MIN=.3;
 // search:end
-let cat='',spoken=false;
+let cat='';
 $('shelf').insertAdjacentHTML('beforeend',Object.entries(C).map(([k,v])=>`<button type="button" class="kl" data-k="${k}" aria-pressed="false" style="--c:var(--${k})"><span>${v.replace(', ',',<br>')}</span><i></i></button>`).join(''));
 $('nav').innerHTML=L.map(([a,b,u],i)=>`<a href="${u}" target="_blank" rel="noopener"${i<2?' class="big"':''}><b>${a}</b><small>${b}</small></a>`).join('');
 $('upd').textContent=fmt(D.updated);
@@ -219,7 +253,7 @@ const link=f=>`<a class="open" href="${safe(f.url)}" target="_blank" rel="noopen
 const draw=()=>{
  const w=norm($('q').value).split(/\s+/).filter(Boolean);
  const hit=f=>{const t=norm([f.no,f.act,f.title,f.sum,...f.pts,...f.cats.map(c=>C[c])].join(' '));return(!cat||f.cats.includes(cat))&&w.every(x=>t.includes(x))};
- const text=$('q').value.trim(),guess=w.length&&(spoken||!items.some(hit)||/^(φεκ )?([αβ] )?\d{3,6}$/.test(norm(text)));
+ const text=$('q').value.trim(),guess=w.length&&(!items.some(hit)||/^(φεκ )?([αβ] )?\d{3,6}$/.test(norm(text)));
  if(guess)return answers(text);
  const r=groups.filter(f=>hit(f)||kids(f).some(hit)),n=items.filter(hit).length,a=items.filter(f=>hit(f)&&fek(f)).length;
  $('ht').textContent=cat?C[cat]:'ΦΕΚ και εγκύκλιοι';
@@ -241,7 +275,7 @@ const answers=text=>{
  $('ht').textContent='ΦΕΚ και εγκύκλιοι';
  $('n').textContent=r.length?'Μάλλον ψάχνεις:':'Δεν βρήκα κάτι σχετικό. Δοκίμασε με άλλα λόγια.';
  $('list').innerHTML=r.map(f=>card(f,[],false,()=>false,`<button type="button" class="say2" data-say="${items.indexOf(f)}">Άκουσέ το</button>`)).join('');
- cat=spoken?'':old;$('all').hidden=false;
+ cat=old;$('all').hidden=false;
  $('hint').textContent=cat?'Πάτα το ξανά για όλα':'Πάτα ένα κλασέρ να ανοίξει';
  document.querySelectorAll('.kl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===cat));
  return r};
@@ -251,31 +285,51 @@ const mute=()=>document.body.classList.toggle('mute',!voice());
 mute();if(synth)synth.onvoiceschanged=mute;
 const speak=t=>{const v=voice();if(!v)return;synth.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang='el-GR';synth.speak(u)};
 const name=f=>(fek(f)?`ΦΕΚ ${f.no.replace('΄','')} του ${f.date.slice(0,4)}`:`Εγκύκλιος του ${f.date.slice(0,4)}`)+'. '+f.title+'.';
+const sayIt=e=>{const s=e.target.closest('[data-say]');if(!s)return false;const f=items[s.dataset.say];synth.speaking?synth.cancel():speak(name(f)+' '+f.sum);return true};
+// Συζήτηση σε πλήρη οθόνη. Κάθε ερώτηση ψάχνεται μόνη της: δεν θυμάται τις προηγούμενες.
+const TRY=['Πόσους συνοδούς θέλω για εκδρομή;','Τι κάνω αν ένα παιδί λείπει συχνά;','Τι μπορεί να πουλάει το κυλικείο;'];
+const bubble=(html,me)=>{const b=document.createElement('div');b.className='bub'+(me?' me':'');b.innerHTML=html;$('log').append(b);b.scrollIntoView({block:me?'end':'nearest'});return b};
+const hitCard=f=>{const i=items.indexOf(f);return`<div class="hitc" style="--c:var(--${esc(f.cats[0])})"><b>${show(f.no)}, ${esc(f.date.slice(0,4))}</b><h3>${show(f.title)}</h3><p>${show(f.sum)}</p><div class="act">${link(f)}<button type="button" class="say2" data-say="${i}">Άκουσέ το</button><button type="button" class="say2 see" data-see="${i}">Λεπτομέρειες</button></div></div>`};
+const reply=text=>{const r=rank(ix,text),b=bubble(r.length?'Μάλλον ψάχνεις:'+r.map(hitCard).join(''):'Δεν βρήκα κάτι σχετικό. Δοκίμασε με άλλα λόγια.');
+ $('log').scrollTop+=b.previousElementSibling.getBoundingClientRect().top-$('log').getBoundingClientRect().top-14;return r};
+const ask=text=>{bubble(esc(text),true);return reply(text)};
+const status=t=>{$('cs').textContent=t};
+const openChat=()=>{if($('chat').open)return;if(!$('log').children.length)bubble(`Γεια! Πες μου τι ψάχνεις και θα σου βρω το ΦΕΚ ή την εγκύκλιο.<div class="chips">${TRY.map(t=>`<button type="button" data-try>${t}</button>`).join('')}</div>`);
+ $('chat').showModal();(SR?$('cmic'):$('ci')).focus()};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SR){
- const NOTE='Με το μικρόφωνο, ο browser μπορεί να στείλει τη φωνή σου στην εταιρεία του (π.χ. Google ή Apple). Η σελίδα δεν κρατά τίποτα.';
- const say=t=>{$('micn').textContent=t};
- let rec=null;$('mic').hidden=$('micn').hidden=false;say(NOTE);
- const stop=()=>{rec=null;$('mic').setAttribute('aria-pressed',false)};
- $('mic').onclick=()=>{
-  if(rec){rec.stop();return}
-  if(synth)synth.cancel();
-  let heard='',failed=false;const me=rec=new SR();me.lang='el-GR';me.interimResults=true;
-  me.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join(' ').trim();$('q').value=heard};
-  me.onerror=e=>{failed=true;say(/not-allowed/.test(e.error)?'Δεν δόθηκε άδεια για το μικρόφωνο. Γράψε την ερώτησή σου.':e.error==='no-speech'?'Δεν άκουσα κάτι. Δοκίμασε ξανά ή γράψε την ερώτησή σου.':'Το μικρόφωνο δεν δούλεψε εδώ. Γράψε την ερώτησή σου.')};
-  me.onend=()=>{stop();if(!heard){if(!failed)say('Δεν άκουσα κάτι. Δοκίμασε ξανά ή γράψε την ερώτησή σου.');return}
-   say(NOTE);spoken=true;const r=draw();speak(r&&r[0]?name(r[0]):'Δεν βρήκα κάτι σχετικό.')};
-  $('mic').setAttribute('aria-pressed',true);say('Σε ακούω…');
-  try{me.start()}catch{stop();say('Το μικρόφωνο δεν δούλεψε εδώ. Γράψε την ερώτησή σου.')}
- };
-}
-$('shelf').onclick=e=>{const b=e.target.closest('.kl');if(!b)return;cat=cat===b.dataset.k?'':b.dataset.k;if(spoken){spoken=false;$('q').value=''}draw();if(cat)$('feks').scrollIntoView()};
-$('q').oninput=()=>{spoken=false;draw()};
-$('list').onclick=e=>{const s=e.target.closest('[data-say]');if(s){const f=items[s.dataset.say];synth.speaking?synth.cancel():speak(name(f)+' '+f.sum);return}
+const WHY={'not-allowed':'Δεν δόθηκε άδεια για το μικρόφωνο. Γράψε την ερώτησή σου.','service-not-allowed':'Αυτός ο browser δεν επιτρέπει αναγνώριση φωνής. Γράψε την ερώτησή σου.',
+ 'audio-capture':'Δεν βρέθηκε μικρόφωνο σε αυτή τη συσκευή. Σύνδεσε ένα ή γράψε την ερώτησή σου.','network':'Η αναγνώριση φωνής δεν απάντησε. Έλεγξε τη σύνδεση ή γράψε την ερώτησή σου.',
+ 'language-not-supported':'Αυτός ο browser δεν καταλαβαίνει ελληνικά με φωνή. Γράψε την ερώτησή σου.','no-speech':'Δεν άκουσα κάτι. Έλεγξε ότι το μικρόφωνο είναι συνδεδεμένο ή γράψε την ερώτησή σου.'};
+let rec=null;
+const cancel=()=>{if(rec){rec.off=true;rec.abort()}};
+const listen=()=>{
+ if(rec){rec.stop();return}
+ if(synth)synth.cancel();
+ let heard='',why='',live=null;const me=rec=new SR();me.lang='el-GR';me.interimResults=true;
+ const done=()=>{rec=null;$('cmic').setAttribute('aria-pressed',false)};
+ me.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join(' ').trim();if(!heard)return;live=live||bubble('',true);live.classList.add('live');live.textContent=heard;live.scrollIntoView({block:'end'})};
+ me.onerror=e=>{why=e.error};
+ me.onend=()=>{if(rec===me)done();if(me.off){if(live)live.remove();return}
+  if(!heard){status(WHY[why||'no-speech']||`Το μικρόφωνο δεν δούλεψε (${why}). Γράψε την ερώτησή σου.`);return}
+  live.classList.remove('live');status('');const r=reply(heard);speak(r[0]?name(r[0]):'Δεν βρήκα κάτι σχετικό.')};
+ $('cmic').setAttribute('aria-pressed',true);status('Σε ακούω…');
+ try{me.start()}catch{done();status(WHY['service-not-allowed'])}
+};
+if(SR){$('mic').hidden=$('cmic').hidden=$('micn').hidden=false;$('cmic').onclick=listen;$('mic').onclick=()=>{openChat();if(!rec)listen()}}
+$('fab').onclick=openChat;// Το μικρόφωνο κλείνει αμέσως, όπως κι αν κλείσει το παράθυρο (κουμπί, Esc, σύνδεσμος)
+const hush=()=>{cancel();if(synth)synth.cancel();status('')},shut=()=>{hush();$('chat').close()};
+$('cx').onclick=shut;$('chat').oncancel=$('chat').onclose=hush;
+$('cf').onsubmit=e=>{e.preventDefault();const t=$('ci').value.trim();if(!t)return;cancel();$('ci').value='';status('');ask(t)};
+$('log').onclick=e=>{if(sayIt(e))return;const t=e.target.closest('[data-try]'),s=e.target.closest('[data-see]');
+ if(t){status('');ask(t.textContent)}
+ if(s){const f=items[s.dataset.see],p=home(f),id=p?'gd'+items.indexOf(p):'d'+items.indexOf(f);shut();cat='';$('q').value='';draw();$(id).scrollIntoView();$(id).focus({preventScroll:true})}};
+$('shelf').onclick=e=>{const b=e.target.closest('.kl');if(!b)return;cat=cat===b.dataset.k?'':b.dataset.k;draw();if(cat)$('feks').scrollIntoView()};
+$('q').oninput=draw;
+$('list').onclick=e=>{if(sayIt(e))return;
  const b=e.target.closest('[data-go]');if(!b)return;const id=b.dataset.go;
- if(!$(id)){cat='';spoken=false;$('q').value='';draw()}
+ if(!$(id)){cat='';$('q').value='';draw()}
  $(id).scrollIntoView();$(id).focus({preventScroll:true})};
-$('all').onclick=()=>{cat='';spoken=false;$('q').value='';draw();$('q').focus()};
+$('all').onclick=()=>{cat='';$('q').value='';draw();$('q').focus()};
 if(!SIGNUP){$('em').disabled=$('sb').disabled=true;$('fo').textContent='Οι εγγραφές ανοίγουν σύντομα.'}
 $('f').onsubmit=async e=>{e.preventDefault();if(!SIGNUP)return;$('sb').disabled=true;
  try{await fetch(SIGNUP,{method:'POST',mode:'no-cors',body:new URLSearchParams({email:$('em').value})});$('fo').textContent='Η αίτησή σου στάλθηκε.';e.target.reset()}
