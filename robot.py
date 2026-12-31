@@ -4,7 +4,7 @@ import datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urll
 
 PAGE, SEEN = "index.html", "seen.json"
 KEY = os.environ.get("FIRECRAWL_API_KEY", "").strip()
-MAX_NEW = 4      # πόσα νέα δημοσιεύματα διαβάζει κάθε φορά (όριο για τα δωρεάν credits)
+MAX_NEW = 5      # πόσα νέα δημοσιεύματα διαβάζει κάθε φορά (όριο για τα δωρεάν credits)
 MAX_AGE = 60     # αγνοεί έγγραφα παλαιότερα από τόσες ημέρες
 PDF_PAGES = 8    # πόσες σελίδες διαβάζει από κάθε PDF
 TODAY = dt.date.today()
@@ -20,22 +20,28 @@ SOURCES = [
      r"esos\.gr/(arthra/\d+/)?[a-z0-9]+(-[a-z0-9]+){4,}$"),
     ("esos, νομοθεσία", "https://www.esos.gr/katigories/nomothesia/deyterovathmia",
      r"esos\.gr/(arthra/\d+/)?[a-z0-9]+(-[a-z0-9]+){4,}$"),
+    ("alfavita, Υπουργείο Παιδείας", "https://www.alfavita.gr/ypoyrgeio-paideias", r"alfavita\.gr/ekpaideysi/([a-z-]+/)?\d+_"),
 ]
+# Το alfavita έχει πολλές ειδήσεις: διαβάζονται μόνο όσες μιλούν για επίσημο έγγραφο
+OFFICIAL = re.compile(r"εγκ[υύ]κλι|ΦΕΚ|υπουργική απόφαση|ΚΥΑ|οδηγίες|διευκριν|egkykli|(^|[-_])fek([-_]|$)|ypoyrgiki-apofasi|odigies|dieykrin", re.I)
 SKIP = re.compile(r"πανεπιστ|φοιτητ|νηπιαγωγ|πρωτοβάθμ|δημοτικ|ΣΑΕΚ|ΕΠΑΛ|ιδιωτικ|πανελλ[αά]δικ|μεταπτυχ|στρατιωτικ", re.I)
+KEEP = re.compile(r"δευτεροβ[αά]θμ|γυμν[αά]σι|όλα τα σχολεία|σχολικές μονάδες", re.I)  # αυτά δεν τα προσπερνά ποτέ
 CATS = {"met": "εκδρομές, μετακινήσεις, επισκέψεις", "pro": "προσωπικό: άδειες, αποσπάσεις, αναπληρωτές, ωράριο, καθήκοντα",
-        "lei": "λειτουργία σχολείου: εγγραφές, απουσίες, ωρολόγιο, οργάνωση", "axi": "εξετάσεις και αξιολόγηση"}
+        "lei": "λειτουργία σχολείου: έναρξη και λήξη έτους, αργίες, εγγραφές, απουσίες, ωρολόγιο, υγεία και ασθένειες, ασφάλεια, κυλικείο, προγράμματα, οργάνωση", "axi": "εξετάσεις και αξιολόγηση"}
 SCHEMA = {"type": "object", "properties": {
     "relevant": {"type": "boolean"}, "kind": {"type": "string", "enum": ["fek", "circular", "other"]},
     "fek_series": {"type": "string", "enum": ["Α", "Β", ""]}, "fek_number": {"type": "integer"},
     "date": {"type": "string"}, "protocol": {"type": "string"}, "title": {"type": "string"},
-    "summary": {"type": "string"}, "points": {"type": "array", "items": {"type": "string"}},
+    "summary": {"type": "string"}, "related_feks": {"type": "array", "items": {"type": "string"}}, "points": {"type": "array", "items": {"type": "string"}},
     "categories": {"type": "array", "items": {"type": "string", "enum": list(CATS)}}},
     "required": ["relevant", "kind", "date", "protocol", "title", "summary", "points", "categories"]}
 PROMPT = ("Η σελίδα αφορά ίσως ένα επίσημο έγγραφο για την ελληνική εκπαίδευση. Απάντησε μόνο από το κείμενο, χωρίς να συμπληρώνεις τίποτα. "
-    "relevant=true μόνο αν πρόκειται για ΦΕΚ ή εγκύκλιο που έχει ήδη εκδοθεί και χρειάζεται στη διεύθυνση ενός δημόσιου Γυμνασίου. "
+    "relevant=true μόνο αν πρόκειται για ΦΕΚ ή εγκύκλιο που έχει ήδη εκδοθεί και αφορά τη διεύθυνση ενός δημόσιου Γυμνασίου. "
+    "Μετράει κάθε εγκύκλιος ή έγγραφο οδηγιών Υπουργείου προς τα σχολεία, για οποιοδήποτε θέμα: έναρξη ή λήξη έτους, ασθένειες, ασφάλεια, προγράμματα, προσωπικό. "
     "Ειδήσεις, απόψεις, αντιδράσεις και έγγραφα που απλώς αναμένονται: relevant=false. "
     "date: ημερομηνία ΤΟΥ ΕΓΓΡΑΦΟΥ ως YYYY-MM-DD (για ΦΕΚ, η ημερομηνία του ΦΕΚ). protocol: αριθμός απόφασης ή πρωτοκόλλου. "
     "title: έως 70 χαρακτήρες, απλά ελληνικά. summary: δύο σύντομες προτάσεις για διευθυντή Γυμνασίου. "
+    "related_feks: μόνο για εγκύκλιο, το ΦΕΚ που εξηγεί ή εφαρμόζει, γραμμένο ως Β 5237/2026 (έως 3, αλλιώς κενό). "
     "points: έως 5 πρακτικά σημεία, με προθεσμίες και αριθμούς ακριβώς όπως γράφονται. categories: " +
     "; ".join(f"{k} = {v}" for k, v in CATS.items()))
 
@@ -105,7 +111,11 @@ def series_of(x):
 
 
 def key(f):
-    return f["no"] + f["date"][:4] if "΄" in f["no"] else re.sub(r"\W", "", f["act"]).upper()
+    if "΄" in f["no"]:
+        return f["no"] + f["date"][:4]
+    # Ίδια εγκύκλιος από δύο πηγές: συγκρίνεται ο αριθμός πρωτοκόλλου, όχι ο τρόπος που γράφτηκε
+    n = re.search(r"\d{4,6}", f["act"])
+    return n[0] + "/" + f["date"][:4] if n else re.sub(r"\W", "", f["title"]).upper()
 
 
 def process(url):
@@ -134,19 +144,22 @@ def process(url):
         # Δεύτερη ανάγνωση: η περίληψη βγαίνει από το ίδιο το έγγραφο
         y, _ = read(source, parsers=[{"type": "pdf", "maxPages": PDF_PAGES}])
         if y.get("summary"):
-            x = {**x, **{k: y[k] for k in ("title", "summary", "points") if y.get(k)}}
+            x = {**x, **{k: y[k] for k in ("title", "summary", "points", "related_feks") if y.get(k)}}
             x["protocol"] = x.get("protocol") or y.get("protocol")
             if x["kind"] == "circular":
                 day = date_of(y) or day
     else:
         source, label = url, "Άνοιγμα του δημοσιεύματος"
-    cats = [c for c in CATS if c in (x.get("categories") or [])]
-    f = {"no": no, "date": day.isoformat(), "cats": cats, "act": clean(x.get("protocol"), 60),
+    cats = [c for c in CATS if c in (x.get("categories") or [])] or ["lei"]
+    f = {"no": no, "date": day.isoformat(), "cats": cats, "act": clean(x.get("protocol"), 60) or "Χωρίς αριθμό πρωτοκόλλου",
          "title": clean(x.get("title"), 110), "sum": clean(x.get("summary"), 400),
          "pts": [clean(p, 260) for p in (x.get("points") or [])[:6] if clean(p, 260)], "url": source, "auto": 1}
+    if x["kind"] == "circular":  # η σελίδα δείχνει μαζί την εγκύκλιο και το ΦΕΚ της
+        refs = [re.search(r"([ΑΒAB])\W*(\d+)\s*/\s*(\d{4})", str(r)) for r in (x.get("related_feks") or [])[:3]]
+        f["rel"] = [f"{series_of({'fek_series': r[1]})}΄ {int(r[2])}/{r[3]}" for r in refs if r]
     if label:
         f["label"] = label
-    return f if cats and f["act"] and f["title"] and f["sum"] else None
+    return f if f["title"] and f["sum"] else None
 
 
 def main():
@@ -168,7 +181,8 @@ def main():
             hits = []
             for text, link in re.findall(r'\[((?:[^\[\]]|\\.|\[[^\]]*\])*)\]\(<?([^)\s>]+)', d.get("markdown") or ""):
                 link = urllib.parse.urljoin(page, link).split("#")[0]
-                if re.search(pattern, link) and link not in seen and link not in hits and link not in found and not SKIP.search(text):
+                if re.search(pattern, link) and link not in seen and link not in hits and link not in found and (KEEP.search(text) or not SKIP.search(text)) \
+                        and ("alfavita" not in page or OFFICIAL.search(text) or OFFICIAL.search(link)):
                     hits.append(link)
             print(f"{name}: {len(hits)} νέα")
             if first:  # πρώτη φορά: ένα από κάθε πηγή για δοκιμή, τα υπόλοιπα θεωρούνται γνωστά
@@ -178,6 +192,7 @@ def main():
             found += hits
         if not ok:
             sys.exit("Δεν άνοιξε καμία πηγή.")
+        found.sort(key=lambda l: not re.search(r"egkykl|enkykl|fek", l))  # πρώτα όσα είναι σίγουρα εγκύκλιοι ή ΦΕΚ
         have = {key(f) for f in data["feks"]}
         for link in found[:MAX_NEW]:
             print("Διαβάζω:", link)
