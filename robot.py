@@ -1,8 +1,9 @@
 """Ψάχνει νέα ΦΕΚ και εγκυκλίους με το Firecrawl και τα βάζει στο index.html.
+Οι ερωτήσεις και οι λέξεις για την αναζήτηση πάνε στο search.json.
 Το κλειδί διαβάζεται από το μυστικό FIRECRAWL_API_KEY του GitHub. Δεν γράφεται πουθενά εδώ."""
 import datetime as dt, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
-PAGE, SEEN = "index.html", "seen.json"
+PAGE, SEARCH, SEEN = "index.html", "search.json", "seen.json"
 KEY = os.environ.get("FIRECRAWL_API_KEY", "").strip()
 MAX_NEW = 5      # πόσα νέα δημοσιεύματα διαβάζει κάθε φορά (όριο για τα δωρεάν credits)
 MAX_AGE = 60     # αγνοεί έγγραφα παλαιότερα από τόσες ημέρες
@@ -168,6 +169,12 @@ def process(url):
     return f if f["title"] and f["sum"] else None
 
 
+def split(f, search):
+    """Μεταφέρει τα κρυφά πεδία της εγγραφής στο search.json, με κλειδί τη διεύθυνση του εγγράφου."""
+    hidden = {k: f.pop(k) for k in ("ask", "words") if k in f}
+    search[f["url"]] = {"doc": f"{f['no']}/{f['date'][:4]}, {f['title']}", **hidden}
+
+
 def main():
     if not KEY:
         sys.exit("Λείπει το μυστικό FIRECRAWL_API_KEY. Δες το βήμα 3 στις οδηγίες.")
@@ -175,6 +182,7 @@ def main():
     m = re.search(r'(<script type="application/json" id="data">)(.*?)(</script>)', html, re.S)
     data = json.loads(m[2])
     seen = json.load(open(SEEN, encoding="utf-8")) if os.path.exists(SEEN) else {}
+    search = json.load(open(SEARCH, encoding="utf-8")) if os.path.exists(SEARCH) else {}
     first, found, ok = not seen, [], 0
     try:
         for name, page, pattern in SOURCES:
@@ -214,6 +222,7 @@ def main():
             seen[link] = "ok"
             if f and key(f) not in have:
                 have.add(key(f))
+                split(f, search)
                 data["feks"].append(f)
                 print("  ΜΠΗΚΕ:", f["no"], f["title"])
     except NoCredits:
@@ -224,6 +233,8 @@ def main():
     rows = ",\n".join(json.dumps(f, ensure_ascii=False).replace("<", "\\u003c") for f in data["feks"])
     block = '\n{"updated":%s,"feks":[\n%s\n]}\n' % (json.dumps(data["updated"]), rows)
     open(PAGE, "w", encoding="utf-8").write(html[:m.start(2)] + block + html[m.end(2):])
+    with open(SEARCH, "w", encoding="utf-8") as out:
+        out.write(json.dumps(search, ensure_ascii=False, indent=1) + "\n")
     json.dump(seen, open(SEEN, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 
 
