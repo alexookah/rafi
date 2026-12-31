@@ -1,0 +1,31 @@
+// Ελέγχει ότι οι ερωτήσεις βρίσκουν το σωστό έγγραφο. Τρέχει με: node tests/search.test.mjs
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const feks = JSON.parse(html.match(/id="data">([\s\S]*?)<\/script>/)[1]).feks;
+const norm = html.match(/^const norm=.*$/m)[0], engine = html.match(/\/\/ search:start.*\n([\s\S]*?)\/\/ search:end/)[1];
+const { rank, indexed } = new Function(`${norm}\n${engine}\nreturn{rank,indexed}`)();
+const ix = indexed(feks), id = f => f.no.includes('΄') ? `${f.no}/${f.date.slice(0, 4)}` : f.act;
+const find = q => rank(ix, q).map(id);
+
+// Σταθεροί κανόνες
+assert.deepEqual(find('5130'), ['Β΄ 5130/2024']);
+assert.deepEqual(find('δείξε μου το ΦΕΚ 5.237'), ['Β΄ 5237/2026']);
+for (const q of ['απουσία', 'απουσίες', 'ΑΠΟΥΣΙΩΝ']) assert.equal(find(q)[0], 'Β΄ 5130/2024', q);
+for (const q of ['', '???', 'τι', 'και για το', '<b>', 'asdf qwerty']) assert.deepEqual(find(q), [], q);
+// Έγγραφο χωρίς τα κρυφά πεδία βρίσκεται από τον τίτλο του
+assert.equal(rank(indexed(feks.map(({ ask, words, ...f }) => f)), 'Τι επιτρέπεται στο κυλικείο;')[0].title, 'Κυλικείο: τι επιτρέπεται να πουλάει');
+
+// Πραγματικές ερωτήσεις: tests/questions.json
+const all = JSON.parse(fs.readFileSync(new URL('questions.json', import.meta.url), 'utf8'));
+let top3 = 0, top1 = 0, quiet = 0;
+const real = all.filter(x => x.docs.length), other = all.filter(x => !x.docs.length), known = new Set(feks.map(id));
+for (const { q, docs } of all) {
+  for (const d of docs) assert.ok(known.has(d), `Άγνωστο έγγραφο: ${d}`);
+  const r = find(q), ok = docs.length ? r.some(x => docs.includes(x)) : !r.length;
+  if (docs.length) { top3 += ok; top1 += docs.includes(r[0]) } else quiet += ok;
+  if (!ok) console.log(`ΑΣΤΟΧΙΑ  ${q}\n   ήθελε: ${docs.join(', ') || 'τίποτα'}\n   βρήκε: ${r.join(', ') || 'τίποτα'}`);
+}
+console.log(`Στα 3 πρώτα: ${top3}/${real.length}. Πρώτο: ${top1}/${real.length}. Άσχετες που έμειναν χωρίς απάντηση: ${quiet}/${other.length}.`);
+assert.ok(top3 >= real.length * .9, 'Κάτω από τον στόχο 90%');
+assert.equal(quiet, other.length, 'Απάντησε σε άσχετη ερώτηση');

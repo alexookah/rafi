@@ -33,8 +33,9 @@ SCHEMA = {"type": "object", "properties": {
     "fek_series": {"type": "string", "enum": ["Α", "Β", ""]}, "fek_number": {"type": "integer"},
     "date": {"type": "string"}, "protocol": {"type": "string"}, "title": {"type": "string"},
     "summary": {"type": "string"}, "related_feks": {"type": "array", "items": {"type": "string"}}, "points": {"type": "array", "items": {"type": "string"}},
+    "ask": {"type": "array", "items": {"type": "string"}}, "words": {"type": "array", "items": {"type": "string"}},
     "categories": {"type": "array", "items": {"type": "string", "enum": list(CATS)}}},
-    "required": ["relevant", "kind", "date", "protocol", "title", "summary", "points", "categories"]}
+    "required": ["relevant", "kind", "date", "protocol", "title", "summary", "points", "ask", "words", "categories"]}
 PROMPT = ("Η σελίδα αφορά ίσως ένα επίσημο έγγραφο για την ελληνική εκπαίδευση. Απάντησε μόνο από το κείμενο, χωρίς να συμπληρώνεις τίποτα. "
     "relevant=true μόνο αν πρόκειται για ΦΕΚ ή εγκύκλιο που έχει ήδη εκδοθεί και αφορά τη διεύθυνση ενός δημόσιου Γυμνασίου. "
     "Μετράει κάθε εγκύκλιος ή έγγραφο οδηγιών Υπουργείου προς τα σχολεία, για οποιοδήποτε θέμα: έναρξη ή λήξη έτους, ασθένειες, ασφάλεια, προγράμματα, προσωπικό. "
@@ -42,7 +43,9 @@ PROMPT = ("Η σελίδα αφορά ίσως ένα επίσημο έγγρα�
     "date: ημερομηνία ΤΟΥ ΕΓΓΡΑΦΟΥ ως YYYY-MM-DD (για ΦΕΚ, η ημερομηνία του ΦΕΚ). protocol: αριθμός απόφασης ή πρωτοκόλλου. "
     "title: έως 70 χαρακτήρες, απλά ελληνικά. summary: δύο σύντομες προτάσεις για διευθυντή Γυμνασίου. "
     "related_feks: μόνο για εγκύκλιο, το ΦΕΚ που εξηγεί ή εφαρμόζει, γραμμένο ως Β 5237/2026 (έως 3, αλλιώς κενό). "
-    "points: έως 5 πρακτικά σημεία, με προθεσμίες και αριθμούς ακριβώς όπως γράφονται. categories: " +
+    "points: έως 5 πρακτικά σημεία, με προθεσμίες και αριθμούς ακριβώς όπως γράφονται. "
+    "ask: 5 έως 8 σύντομες ερωτήσεις που θα έκανε προφορικά ένας διευθυντής και τις απαντά το ίδιο το έγγραφο, με καθημερινά λόγια. "
+    "words: έως 10 καθημερινές λέξεις ή συνώνυμα για το θέμα που δεν υπάρχουν στον τίτλο, π.χ. πούλμαν για το λεωφορείο. categories: " +
     "; ".join(f"{k} = {v}" for k, v in CATS.items()))
 
 
@@ -144,7 +147,7 @@ def process(url):
         # Δεύτερη ανάγνωση: η περίληψη βγαίνει από το ίδιο το έγγραφο
         y, _ = read(source, parsers=[{"type": "pdf", "maxPages": PDF_PAGES}])
         if y.get("summary"):
-            x = {**x, **{k: y[k] for k in ("title", "summary", "points", "related_feks") if y.get(k)}}
+            x = {**x, **{k: y[k] for k in ("title", "summary", "points", "related_feks", "ask", "words") if y.get(k)}}
             x["protocol"] = x.get("protocol") or y.get("protocol")
             if x["kind"] == "circular":
                 day = date_of(y) or day
@@ -153,7 +156,10 @@ def process(url):
     cats = [c for c in CATS if c in (x.get("categories") or [])] or ["lei"]
     f = {"no": no, "date": day.isoformat(), "cats": cats, "act": clean(x.get("protocol"), 60) or "Χωρίς αριθμό πρωτοκόλλου",
          "title": clean(x.get("title"), 110), "sum": clean(x.get("summary"), 400),
-         "pts": [clean(p, 260) for p in (x.get("points") or [])[:6] if clean(p, 260)], "url": source, "auto": 1}
+         "pts": [clean(p, 260) for p in (x.get("points") or [])[:6] if clean(p, 260)], "url": source, "auto": 1,
+         # Κρυφά πεδία: με αυτά η αναζήτηση καταλαβαίνει ερωτήσεις με απλά λόγια
+         "ask": [clean(p, 140) for p in (x.get("ask") or [])[:8] if clean(p, 140)],
+         "words": [clean(p, 40) for p in (x.get("words") or [])[:10] if clean(p, 40)]}
     if x["kind"] == "circular":  # η σελίδα δείχνει μαζί την εγκύκλιο και το ΦΕΚ της
         refs = [re.search(r"([ΑΒAB])\W*(\d+)\s*/\s*(\d{4})", str(r)) for r in (x.get("related_feks") or [])[:3]]
         f["rel"] = [f"{series_of({'fek_series': r[1]})}΄ {int(r[2])}/{r[3]}" for r in refs if r]
