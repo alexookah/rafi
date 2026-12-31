@@ -56,7 +56,7 @@ footer{padding-bottom:110px!important}
 body:has(#chat[open]){overflow:hidden}
 #chat{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:linear-gradient(#fde9e0,var(--wall));color:var(--ink)}
 #chat[open]{display:flex;flex-direction:column}
-#chat>*{width:100%;max-width:820px;margin-inline:auto;padding-inline:max(18px,env(safe-area-inset-left,0px))}
+#chat>*{width:100%;max-width:900px;margin-inline:auto;padding-inline:max(18px,env(safe-area-inset-left,0px))}
 .chead{display:flex;justify-content:space-between;align-items:center;padding-block:calc(14px + env(safe-area-inset-top,0px)) 10px}
 #cx{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:inherit;cursor:pointer;display:grid;place-items:center}
 #log{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding-block:14px}
@@ -66,9 +66,11 @@ body:has(#chat[open]){overflow:hidden}
 .bub.live{opacity:.65}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chips button{font:inherit;font-size:15.5px;text-align:left;border:1.5px solid #cdbfd0;border-radius:20px;background:#fff;color:var(--link);font-weight:600;padding:9px 15px;cursor:pointer}
-.hitc{margin-top:12px;padding:14px 16px 6px;border-radius:14px;border-left:8px solid var(--c);background:color-mix(in srgb,var(--c) 20%,#fff)}
-.hitc b{font-size:15px}.hitc h3{margin-top:2px}.hitc p{margin-top:6px;font-size:16px}
-.hitc .act{display:flex;flex-wrap:wrap;gap:0 20px}.hitc .act>*{margin:0;padding:10px 0;font-size:16px;font-weight:600}
+.hitc{align-self:stretch;flex:none;display:grid;grid-template-columns:112px minmax(0,1fr);gap:20px;padding:20px 22px 14px;border-radius:20px;background:#fff}
+.hitc p{margin-top:8px}.hitc li{margin:6px 0}.hitc .chips{margin:4px 0 8px}
+.hitc .act{display:flex;flex-wrap:wrap;gap:0 22px}.hitc .act>*{margin:0;padding:10px 0}
+.top2{margin-top:12px;padding:12px 16px 6px;border-radius:12px;background:color-mix(in srgb,var(--c) 28%,#fff)}.top2 ul{margin:2px 0 6px;padding-left:20px}
+.near{align-items:center;font-size:15px}.near button{font-size:14.5px;padding:6px 13px}
 .cfoot{padding-block:6px calc(14px + env(safe-area-inset-bottom,0px))}
 #cs{min-height:28px;text-align:center;font-weight:600}
 #cf{flex-wrap:nowrap;align-items:center;margin-top:6px}#cf button{flex:none;padding:0;display:grid;place-items:center}
@@ -121,7 +123,7 @@ footer p{max-width:64ch}footer .by{color:var(--ink);font-weight:500}
 aside nav{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}aside a.big{padding-inline:10px;margin-inline:-10px}aside a.big+a+a{border-top:0}}
 @media(max-width:680px){aside{padding-inline:20px}header .in{grid-template-columns:minmax(0,1fr);gap:30px}.say{padding:0}.shelf{justify-content:center;gap:7px}.kl{flex:1 1 0;max-width:86px;height:224px;padding:12px 8px}.kl:nth-of-type(2){height:210px}.kl:nth-of-type(4){height:217px}.kl span{font-size:15.5px}.kl i{width:32px;height:32px;margin-top:8px;font-size:15px}.hint{justify-content:center;margin-bottom:32px}.hint span{width:100%;max-width:365px;font-size:18px;padding-inline:10px}
 .main{padding-block:44px}.ask{width:100%}article{grid-template-columns:minmax(0,1fr);gap:14px}.tag{display:inline-flex;gap:10px;align-items:baseline;justify-self:start;padding:6px 14px}.tag b{font-size:18px}.side{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.plus{width:auto;margin:0;padding:6px 14px}.grp{padding-inline:14px}
-.news .in{grid-template-columns:minmax(0,1fr)}}
+.news .in{grid-template-columns:minmax(0,1fr)}.hitc{grid-template-columns:minmax(0,1fr);gap:12px;padding:16px 16px 10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 
@@ -226,11 +228,15 @@ const same=(a,b)=>a===b?1:Math.min(a.length,b.length)>=5&&(a.startsWith(b)||b.st
 const best=(w,set)=>Math.max(0,...set.map(x=>same(w,x)));
 const indexed=docs=>docs.map(f=>({f,hi:stems([f.title,...f.ask||[],...f.words||[]].join(' ')),lo:stems([f.act,f.sum,...f.pts].join(' ')),
  asks:(f.ask||[]).map(stems),nums:[f.no,f.act].flatMap(s=>s.match(/\d{3,6}/g)||[]).slice(0,f.no.includes('΄')?1:9)}));
+const weigh=(ix,q)=>q.map(w=>Math.log(1+ix.length/(.5+ix.filter(d=>best(w,d.hi)||best(w,d.lo)).length)));
+// Τα σημεία του εγγράφου που ταιριάζουν με την ερώτηση, έως 2
+const matching=(ix,f,text)=>{const q=stems(text),idf=weigh(ix,q),all=idf.reduce((a,b)=>a+b,0);
+ return f.pts.map(p=>{const s=stems(p);return{p,s:q.reduce((n,x,i)=>n+idf[i]*best(x,s),0)/all}}).filter(x=>x.s>=.3).sort((a,b)=>b.s-a.s).filter((x,i,r)=>x.s>=r[0].s*.8).slice(0,2).map(x=>x.p)};
 const rank=(ix,text)=>{
  const nums=text.replace(/(\d)\.(?=\d{3}\b)/g,'$1').match(/\d{3,6}/g)||[],exact=ix.filter(d=>d.nums.some(n=>nums.includes(n)));
  if(exact.length)return exact.map(d=>d.f).slice(0,3);
  const q=stems(text);if(!q.length)return[];
- const idf=q.map(w=>Math.log(1+ix.length/(.5+ix.filter(d=>best(w,d.hi)||best(w,d.lo)).length))),all=idf.reduce((a,b)=>a+b);
+ const idf=weigh(ix,q),all=idf.reduce((a,b)=>a+b);
  const part=(set,w=1)=>q.reduce((s,x,i)=>s+idf[i]*best(x,set)*w,0)/all;
  const r=ix.map(d=>({f:d.f,s:q.reduce((s,x,i)=>s+idf[i]*Math.max(best(x,d.hi),best(x,d.lo)/3),0)/all+Math.max(0,...d.asks.map(a=>part(a)))/2})).sort((a,b)=>b.s-a.s);
  return r.filter(x=>x.s>=MIN&&x.s>=r[0].s*.4).slice(0,3).map(x=>x.f)};
@@ -289,9 +295,18 @@ const sayIt=e=>{const s=e.target.closest('[data-say]');if(!s)return false;const 
 // Συζήτηση σε πλήρη οθόνη. Κάθε ερώτηση ψάχνεται μόνη της: δεν θυμάται τις προηγούμενες.
 const TRY=['Πόσους συνοδούς θέλω για εκδρομή;','Τι κάνω αν ένα παιδί λείπει συχνά;','Τι μπορεί να πουλάει το κυλικείο;'];
 const bubble=(html,me)=>{const b=document.createElement('div');b.className='bub'+(me?' me':'');b.innerHTML=html;$('log').append(b);b.scrollIntoView({block:me?'end':'nearest'});return b};
-const hitCard=f=>{const i=items.indexOf(f);return`<div class="hitc" style="--c:var(--${esc(f.cats[0])})"><b>${show(f.no)}, ${esc(f.date.slice(0,4))}</b><h3>${show(f.title)}</h3><p>${show(f.sum)}</p><div class="act">${link(f)}<button type="button" class="say2" data-say="${i}">Άκουσέ το</button><button type="button" class="say2 see" data-see="${i}">Λεπτομέρειες</button></div></div>`};
-const reply=text=>{const r=rank(ix,text),b=bubble(r.length?'Μάλλον ψάχνεις:'+r.map(hitCard).join(''):'Δεν βρήκα κάτι σχετικό. Δοκίμασε με άλλα λόγια.');
- $('log').scrollTop+=b.previousElementSibling.getBoundingClientRect().top-$('log').getBoundingClientRect().top-14;return r};
+// Η κάρτα του εγγράφου όπως στη σελίδα, με το σημείο που ταιριάζει στην ερώτηση πρώτο
+const hitCard=(f,text='')=>{const i=items.indexOf(f),top=matching(ix,f,text),rest=f.pts.filter(p=>!top.includes(p)),li=a=>`<ul>${a.map(p=>`<li>${show(p)}</li>`).join('')}</ul>`,near=[...kids(f),...refs(f)];
+ return`<div class="hitc" style="--c:var(--${esc(f.cats[0])})"><div class="tag${fek(f)?'':' eg'}"><b>${show(f.no)}</b><small>${esc(f.date.slice(0,4))}</small></div>
+ <div><h3>${show(f.title)}${isNew(f)}</h3><p class="meta">${esc(f.act)}, ${fmt(f.date)}</p>
+ ${top.length?`<div class="top2"><b>Σχετικό με την ερώτησή σου</b>${li(top)}</div>`:''}<p>${show(f.sum)}</p>${note(f)}
+ ${rest.length?`<details><summary>${top.length?'Τα υπόλοιπα σημεία':'Τι να κρατήσεις'}</summary>${li(rest)}</details>`:''}
+ <div class="act">${link(f)}<button type="button" class="say2" data-say="${i}">Άκουσέ το</button></div>
+ ${near.length?`<div class="chips near"><span>Δες και:</span>${near.map(e=>`<button type="button" data-doc="${items.indexOf(e)}">${show(e.title)}</button>`).join('')}</div>`:''}</div></div>`};
+// Η ερώτηση ανεβαίνει στην κορυφή, ώστε η απάντηση να διαβάζεται από την αρχή
+const settle=b=>{$('log').scrollTop+=b.previousElementSibling.getBoundingClientRect().top-$('log').getBoundingClientRect().top-14};
+const cards=(f,text)=>{for(const x of f)$('log').insertAdjacentHTML('beforeend',hitCard(x,text))};
+const reply=text=>{const r=rank(ix,text),b=bubble(r.length?'Μάλλον ψάχνεις:':'Δεν βρήκα κάτι σχετικό. Δοκίμασε με άλλα λόγια.');cards(r,text);settle(b);return r};
 const ask=text=>{bubble(esc(text),true);return reply(text)};
 const status=t=>{$('cs').textContent=t};
 const openChat=()=>{if($('chat').open)return;if(!$('log').children.length)bubble(`Γεια! Πες μου τι ψάχνεις και θα σου βρω το ΦΕΚ ή την εγκύκλιο.<div class="chips">${TRY.map(t=>`<button type="button" data-try>${t}</button>`).join('')}</div>`);
@@ -317,12 +332,12 @@ const listen=()=>{
 };
 if(SR){$('mic').hidden=$('cmic').hidden=$('micn').hidden=false;$('cmic').onclick=listen;$('mic').onclick=()=>{openChat();if(!rec)listen()}}
 $('fab').onclick=openChat;// Το μικρόφωνο κλείνει αμέσως, όπως κι αν κλείσει το παράθυρο (κουμπί, Esc, σύνδεσμος)
-const hush=()=>{cancel();if(synth)synth.cancel();status('')},shut=()=>{hush();$('chat').close()};
-$('cx').onclick=shut;$('chat').oncancel=$('chat').onclose=hush;
+const hush=()=>{cancel();if(synth)synth.cancel();status('')};
+$('cx').onclick=()=>{hush();$('chat').close()};$('chat').oncancel=$('chat').onclose=hush;
 $('cf').onsubmit=e=>{e.preventDefault();const t=$('ci').value.trim();if(!t)return;cancel();$('ci').value='';status('');ask(t)};
-$('log').onclick=e=>{if(sayIt(e))return;const t=e.target.closest('[data-try]'),s=e.target.closest('[data-see]');
+$('log').onclick=e=>{if(sayIt(e))return;const at=k=>e.target.closest(`[data-${k}]`),t=at('try'),d=at('doc');
  if(t){status('');ask(t.textContent)}
- if(s){const f=items[s.dataset.see],p=home(f),id=p?'gd'+items.indexOf(p):'d'+items.indexOf(f);shut();cat='';$('q').value='';draw();$(id).scrollIntoView();$(id).focus({preventScroll:true})}};
+ if(d){const f=items[d.dataset.doc];bubble(show(f.title),true);const b=bubble('Ορίστε:');cards([f]);settle(b)}};
 $('shelf').onclick=e=>{const b=e.target.closest('.kl');if(!b)return;cat=cat===b.dataset.k?'':b.dataset.k;draw();if(cat)$('feks').scrollIntoView()};
 $('q').oninput=draw;
 $('list').onclick=e=>{if(sayIt(e))return;

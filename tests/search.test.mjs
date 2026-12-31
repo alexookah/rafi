@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const feks = JSON.parse(html.match(/id="data">([\s\S]*?)<\/script>/)[1]).feks;
 const norm = html.match(/^const norm=.*$/m)[0], engine = html.match(/\/\/ search:start.*\n([\s\S]*?)\/\/ search:end/)[1];
-const { rank, indexed } = new Function(`${norm}\n${engine}\nreturn{rank,indexed}`)();
+const { rank, indexed, matching } = new Function(`${norm}\n${engine}\nreturn{rank,indexed,matching}`)();
 const ix = indexed(feks), id = f => f.no.includes('΄') ? `${f.no}/${f.date.slice(0, 4)}` : f.act;
 const find = q => rank(ix, q).map(id);
 
@@ -15,6 +15,13 @@ for (const q of ['απουσία', 'απουσίες', 'ΑΠΟΥΣΙΩΝ']) asse
 for (const q of ['', '???', 'τι', 'και για το', '<b>', 'asdf qwerty']) assert.deepEqual(find(q), [], q);
 // Πραγματική προφορική ερώτηση που έβγαζε πρώτα τα σχολικά προγράμματα
 assert.equal(find('θέλω να μάθω για τις απουσίες ενός παιδιού')[0], 'Β΄ 5130/2024');
+// Το σημείο που απαντά στην ερώτηση ξεχωρίζει μέσα στην κάρτα
+const trip = feks.find(f => f.no === 'Β΄ 5237');
+const escorts = matching(ix, trip, 'Πόσους συνοδούς θέλω για εκδρομή;');
+assert.equal(escorts.length, 1);
+assert.match(escorts[0], /^Συνοδοί: ένας ανά 25/);
+assert.deepEqual(matching(ix, trip, ''), []);
+assert.deepEqual(matching(ix, trip, 'τι καιρό κάνει'), []);
 // Έγγραφο χωρίς τα κρυφά πεδία βρίσκεται από τον τίτλο του
 assert.equal(rank(indexed(feks.map(({ ask, words, ...f }) => f)), 'Τι επιτρέπεται στο κυλικείο;')[0].title, 'Κυλικείο: τι επιτρέπεται να πουλάει');
 
