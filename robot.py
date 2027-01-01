@@ -1,6 +1,6 @@
 """Ψάχνει νέα ΦΕΚ και εγκυκλίους με το Firecrawl και τα βάζει στο index.html.
 Το κλειδί διαβάζεται από το μυστικό FIRECRAWL_API_KEY του GitHub. Δεν γράφεται πουθενά εδώ."""
-import datetime as dt, io, json, os, re, subprocess, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
+import datetime as dt, functools, io, json, os, re, subprocess, sys, tempfile, time, unicodedata, urllib.error, urllib.parse, urllib.request
 
 PAGE, SEEN = "index.html", "seen.json"
 KEY = os.environ.get("FIRECRAWL_API_KEY", "").strip()
@@ -30,32 +30,34 @@ KEEP = re.compile(r"δευτεροβ[αά]θμ|γυμν[αά]σι|όλα τα σ
 # Φετινά που στην πρώτη εκδοχή σημειώθηκαν ως γνωστά ή απορρίφθηκαν χωρίς εξήγηση: τα ξαναδιαβάζει μία φορά
 RECHECK = [
     "https://www.esos.gr/arthra/102710/egkyklios-gia-episkepseis-mathiton-se-epal-kai-ergastiriaka-kentra-eos-tis-23",
-    "https://www.esos.gr/arthra/101514/egkyklios-gia-ton-shediasmo-kai-ylopoiisi-etwinning-ergon-gia-sholiko-etos-2026-2027",
     "https://www.esos.gr/arthra/101264/egkyklios-gia-tin-epilogi-kai-armodiotites-ypeythynoyis-sholikoy-ergastirioy-fysikon",
     "https://www.esos.gr/arthra/101393/yp-paideias-pros-ekpaideytikoys-kai-dieythynseis-ekpaideysis-tha-epistrefontai-ta",
-    "https://www.esos.gr/arthra/101856/egkyklios-me-odigies-gia-tin-enishytiki-didaskalia-gymnasioy-kai-eidikon-mathimaton",
+    "https://www.esos.gr/arthra/102314/egkyklios-epimisthio-kai-stoys-idiotikoys-ekpaideytikoys-poy-didaskoyn-sto",
     "https://www.minedu.gov.gr/?view=article&id=70916:28-09-26-epharmoge-tou-programmatos-spoudon-ps-draseis-energou-polite-sto-nepiagogeio-to-demotiko-to-gymnasio-kai-to-lykeio-kai-draseon-topikes-istorias-kai-topikes-geographias-sto-demotiko-kai-to-gymnasio&catid=1307",
 ]
+AGAIN = ("ok", "όχι: δεν έχει εκδοθεί ακόμη", "όχι: δεν είναι ΦΕΚ ή εγκύκλιος")
 CATS = {"met": "εκδρομές, μετακινήσεις, επισκέψεις", "pro": "προσωπικό: άδειες, αποσπάσεις, αναπληρωτές, ωράριο, καθήκοντα",
         "lei": "λειτουργία σχολείου: έναρξη και λήξη έτους, αργίες, εγγραφές, απουσίες, ωρολόγιο, υγεία και ασθένειες, ασφάλεια, κυλικείο, προγράμματα, οργάνωση", "axi": "εξετάσεις και αξιολόγηση"}
 SCHEMA = {"type": "object", "properties": {
-    "issued": {"type": "boolean"}, "gymnasium": {"type": "boolean"}, "expired": {"type": "boolean"}, "kind": {"type": "string", "enum": ["fek", "circular", "other"]},
+    "gymnasium": {"type": "boolean"}, "until": {"type": "string"}, "kind": {"type": "string", "enum": ["fek", "circular", "other"]},
     "fek_series": {"type": "string", "enum": ["Α", "Β", ""]}, "fek_number": {"type": "integer"},
     "date": {"type": "string"}, "protocol": {"type": "string"}, "title": {"type": "string"},
     "summary": {"type": "string"}, "related_feks": {"type": "array", "items": {"type": "string"}}, "points": {"type": "array", "items": {"type": "string"}},
+    "ask": {"type": "array", "items": {"type": "string"}}, "words": {"type": "array", "items": {"type": "string"}},
     "categories": {"type": "array", "items": {"type": "string", "enum": list(CATS)}}},
-    "required": ["issued", "gymnasium", "expired", "kind", "date", "protocol", "title", "summary", "points", "categories"]}
+    "required": ["gymnasium", "kind", "date", "protocol", "title", "summary", "points", "categories"]}
 PROMPT = ("Η σελίδα αφορά ίσως ένα επίσημο έγγραφο για την ελληνική εκπαίδευση. Απάντησε μόνο από το κείμενο, χωρίς να συμπληρώνεις τίποτα. "
     "kind: fek για νόμο ή απόφαση σε ΦΕΚ, circular για εγκύκλιο ή έγγραφο οδηγιών Υπουργείου προς τα σχολεία για οποιοδήποτε θέμα, other για ειδήσεις, απόψεις, αντιδράσεις, ανακοινώσεις εκδηλώσεων και πίνακες ονομάτων. "
-    "issued=false μόνο αν το έγγραφο απλώς αναμένεται και δεν έχει εκδοθεί. "
     "gymnasium=true αν αφορά έστω και εν μέρει Γυμνάσια: μία τάξη, μαθητές, εκπαιδευτικούς ή τη διεύθυνση του σχολείου. Ισχύει και όταν απευθύνεται γενικά στη Δευτεροβάθμια ή σε όλα τα σχολεία, και όταν αφορά μαζί και άλλους τύπους σχολείων. "
     "gymnasium=false αν αφορά μόνο άλλες βαθμίδες, υπηρεσίες ή Διευθύνσεις Εκπαίδευσης. "
-    f"Σήμερα είναι {TODAY.isoformat()}. expired=true μόνο αν όλα όσα ζητά το έγγραφο έχουν ήδη λήξει. "
+    "until: YYYY-MM-DD, η τελευταία ημερομηνία μετά την οποία το έγγραφο δεν χρειάζεται πια σε κανέναν. Κενό αν ισχύει όλη τη χρονιά ή αν δεν γράφεται. "
     "date: ημερομηνία ΤΟΥ ΕΓΓΡΑΦΟΥ ως YYYY-MM-DD (για ΦΕΚ, η ημερομηνία του ΦΕΚ). "
     "protocol: ο αριθμός πρωτοκόλλου ή απόφασης ΑΥΤΟΥ του εγγράφου. Ποτέ ο αριθμός άλλου εγγράφου που απλώς αναφέρεται. Αν δεν γράφεται, κενό. "
-    "title: έως 70 χαρακτήρες, απλά ελληνικά. summary: δύο σύντομες προτάσεις για διευθυντή Γυμνασίου. "
+    "title: έως 70 χαρακτήρες, απλά ελληνικά, το θέμα και όχι η λέξη εγκύκλιος. summary: δύο σύντομες προτάσεις που λένε σε διευθυντή Γυμνασίου τι αλλάζει ή τι πρέπει να κάνει. "
     "related_feks: μόνο για εγκύκλιο, το ΦΕΚ που εξηγεί ή εφαρμόζει, γραμμένο ως Β 5237/2026 (έως 3, αλλιώς κενό). "
-    "points: έως 5 πρακτικά σημεία, με προθεσμίες και αριθμούς ακριβώς όπως γράφονται. categories: " +
+    "points: έως 5 ολόκληρες προτάσεις, η καθεμία με κάτι συγκεκριμένο: ποιος κάνει τι, έως πότε, πόσοι. Ημερομηνίες και αριθμοί ακριβώς όπως γράφονται. Όχι τίτλοι κεφαλαίων και όχι γενικότητες. "
+    "ask: 5 έως 8 σύντομες ερωτήσεις που θα έκανε προφορικά ένας διευθυντής και τις απαντά το ίδιο το έγγραφο, με καθημερινά λόγια. "
+    "words: έως 10 καθημερινές λέξεις ή συνώνυμα για το θέμα που δεν υπάρχουν στον τίτλο, π.χ. πούλμαν για το λεωφορείο. categories: " +
     "; ".join(f"{k} = {v}" for k, v in CATS.items()))
 
 
@@ -131,64 +133,170 @@ def key(f):
     return n[0] + "/" + f["date"][:4] if n else re.sub(r"\W", "", f["title"]).upper()
 
 
-def process(url, have):
+# ---- Το ίδιο το έγγραφο: διαβάζεται δωρεάν, λέξη προς λέξη, και αυτό αποφασίζει ----
+def plain(t):
+    t = t.translate({0x2206: "Δ", 0x2126: "Ω", 0xB5: "μ"})  # τα PDF γράφουν μερικά γράμματα με σύμβολα
+    t = re.sub(r"[-\u00ad\u2010]\s*\n\s*", "", t)  # λέξεις κομμένες στο τέλος της γραμμής
+    t = "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", t.replace("ς", "σ")).replace("ς", "σ")
+
+
+def tight(t):
+    """Χωρίς κανένα κενό, γιατί στα PDF οι λέξεις βγαίνουν συχνά σπασμένες: «Υπουρ γικής»."""
+    return re.sub(r"\s", "", plain(t))
+
+
+def load_pypdf():
+    try:
+        import pypdf
+    except ImportError:
+        lib = tempfile.mkdtemp()
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", lib, "pypdf==6.21.4"],
+                       check=True, timeout=180, env={k: v for k, v in os.environ.items() if k != "FIRECRAWL_API_KEY"})
+        sys.path.insert(0, lib)
+        import pypdf
+    return pypdf
+
+
+@functools.lru_cache(maxsize=None)
+def pdf_text(url):
+    url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=90) as r:
+        return "\n".join(p.extract_text() or "" for p in load_pypdf().PdfReader(io.BytesIO(r.read())).pages)
+
+
+MONTHS = ["ιανουαριου", "φεβρουαριου", "μαρτιου", "απριλιου", "μαιου", "ιουνιου", "ιουλιου", "αυγουστου", "σεπτεμβριου", "οκτωβριου", "νοεμβριου", "δεκεμβριου"]
+DATE = r"(\d{1,2})(?:[ηνσ]*)(?:[-./](\d{1,2})[-./]|(" + "|".join(MONTHS) + r"))(20\d\d)"
+
+
+def day_in(m):
+    try:
+        return dt.date(int(m[4]), int(m[2]) if m[2] else MONTHS.index(m[3]) + 1, int(m[1]))
+    except ValueError:
+        return None
+
+
+def identify(text):
+    """Τι έγγραφο είναι, από το κείμενό του: {"kind", "no", "act", "date"} ή None αν δεν είναι επίσημο έγγραφο."""
+    t = tight(text)
+    if "εφημεριδατησκυβερνησεωσ" in t[:3000]:
+        n, v, d = re.search(r"αρ\.?φυλλου(\d+)", t[:4000]), re.search(r"τευχοσ(πρωτο|δευτερο)", t[:4000]), re.search(DATE, t[:4000])
+        if n and v and d and day_in(d):
+            return {"kind": "fek", "no": ("Α" if v[1] == "πρωτο" else "Β") + "΄ " + n[1], "act": "", "date": day_in(d)}
+        return None
+    if "υπουργειο" not in t[:6000] and "minedu.gov.gr" not in t[:6000] or "θεμα" not in t:
+        return None
+    act = ""
+    for pat in (r"(?m)^[ \t]*(?:Α\.?Δ\.?Α\.?.{0,30})?Αρ[ιθμ.]*\s*\.?\s*Πρ[ωτ.]*\s*\.?\s*:?[ \t]*([^\n]+)", r"Αρ[ιθμ.]*\s*\.?\s*Πρωτ\s*\.?\s*:?\s*([^\n]+)"):
+        for m in re.finditer(pat, unicodedata.normalize("NFC", text)):
+            a = re.match(r"[\w.]+(?:\s?[/.]\s?[\w.]+|\s?οικ\.?\s?[\w.]+)*", re.split(r"\s{2,}", m[1].strip())[0])
+            if a and re.search(r"\d{3}", a[0]):
+                act = re.sub(r"\s", "", a[0]).strip("./")
+                break
+        if act:
+            break
+    # Ημερομηνία της επικεφαλίδας: «Μαρούσι, 25-11-2026», «Αθήνα, 2 Δεκεμβρίου 2026»
+    d = re.search(r"(?:μαρουσι|αθηνα|θεσσαλονικη)[,:]*" + DATE, t)
+    return {"kind": "circular", "no": "Εγκύκλιος", "act": act, "date": day_in(d) if d else None}
+
+
+def for_gymnasium(text):
+    """True αν το κείμενο το γράφει καθαρά, None αν δεν φαίνεται και πρέπει να απαντήσει το Firecrawl."""
+    t, p = tight(text), plain(text)
+    if re.search(r"γυμνασι(?!αρχ)", t):
+        return True
+    if re.search(r"δευτεροβαθμι|[δβ]/θμι", t) and not re.search(r"λυκει|γε\.λ|επα\.λ", t) and not re.search(r"\b(γελ|επαλ)\b", p):
+        return True
+    return None
+
+
+def linked(text, feks):
+    """Τα ΦΕΚ της σελίδας που αναφέρει η εγκύκλιος. Αν κάποιο γράφεται στο θέμα της, μετράει μόνο αυτό."""
+    p = plain(text)
+    at = p.find("θεμα")
+    hits = lambda part: [f"{f['no']}/{f['date'][:4]}" for f in feks if "΄" in f["no"] and mention(part, f) is not None]
+    return (hits(p[at:at + 900]) if at >= 0 else [])[:3] or hits(p)[:3]
+
+
+def written(day, text):
+    """Γράφεται αυτή η ημερομηνία μέσα στο έγγραφο;"""
+    return any(day_in(m) == day for m in re.finditer(DATE, tight(text)))
+
+
+def process(url, have, feks):
     """Διαβάζει ένα δημοσίευμα. Επιστρέφει (εγγραφή, "") ή (None, γιατί δεν μπήκε)."""
     x, links = read(url)
-    kind, day = x.get("kind"), date_of(x)
-    if kind not in ("fek", "circular"):
-        return None, "δεν είναι ΦΕΚ ή εγκύκλιος"
-    if x.get("issued") is False:
-        return None, "δεν έχει εκδοθεί ακόμη"
-    source, y = None, {}
-    if kind == "fek":
-        if not x.get("gymnasium"):
-            return None, "δεν αφορά Γυμνάσιο"
-        s, n = series_of(x), x.get("fek_number")
-        if not s or not isinstance(n, int) or not 0 < n < 100000 or not day:
-            return None, "δεν βρέθηκε αριθμός ή ημερομηνία ΦΕΚ"
-        if day < OLDEST:
-            return None, f"παλιό, {day.isoformat()}"
-        no = f"{s}΄ {n}"
-        if key({"no": no, "date": day.isoformat()}) in have:
-            return None, f"υπάρχει ήδη ({no})"
-        source = fek_url(s, n, day.year)
-        if not is_pdf(source):
-            return None, f"το {no} δεν βρέθηκε στο Εθνικό Τυπογραφείο"
+    kind, day, doc, source, text, label, known, broken = x.get("kind"), date_of(x), None, None, "", None, "", 0
+    s, n = series_of(x), x.get("fek_number")
+    if kind == "fek" and s and isinstance(n, int) and 0 < n < 100000 and day:
+        l = fek_url(s, n, day.year)
+        if is_pdf(l):
+            doc, source = {"kind": "fek", "no": f"{s}΄ {n}", "act": "", "date": day}, l
+            if key({"no": doc["no"], "date": day.isoformat()}) in have:
+                return None, f"υπάρχει ήδη ({doc['no']})"
+            text = pdf_text(l)
+    # Αλλιώς ψάχνει το επίσημο έγγραφο στα PDF της σελίδας. Δεν έχει σημασία τι γράφει το άρθρο.
+    pdfs = [] if doc else [l for l in dict.fromkeys(links) if re.search(r"\.pdf($|\?)", l, re.I) and l.startswith("https://")][:8]
+    scans = []
+    for l in pdfs:
+        try:
+            t = pdf_text(l)
+        except Exception as e:
+            print("  δεν άνοιξε το PDF:", l, e)
+            broken += 1
+            continue
+        if len(t) < 300:
+            scans.append(l)
+            continue
+        d = identify(t)
+        if not d:
+            continue
+        k = key({"no": d["no"], "act": d["act"], "date": str(d["date"] or day), "title": ""})
+        if (d["act"] or d["kind"] == "fek") and k in have:
+            known = d["act"] or d["no"]
+            continue
+        doc, source, text = d, l, t
+        break
+    if not doc and known:
+        return None, f"υπάρχει ήδη ({known})"
+    if not doc and broken:
+        raise RuntimeError("δεν άνοιξε το PDF του εγγράφου")
+    gym = for_gymnasium(text) if text else None
+    if doc and doc["date"] and doc["date"] < OLDEST:
+        return None, f"παλιό, {doc['date'].isoformat()}"
+    if not doc and scans:  # σαρωμένο έγγραφο, χωρίς κείμενο: το διαβάζει μόνο το Firecrawl
+        source = scans[0]
+    if not source and kind != "circular":
+        return None, "δεν βρέθηκε επίσημο έγγραφο στη σελίδα"
+    if source:
         y, _ = read(source, parsers=[{"type": "pdf", "maxPages": PDF_PAGES}])
+        if not doc and not (y.get("kind") == "circular" and y.get("protocol") and date_of(y)):
+            return None, "το PDF είναι σαρωμένο και δεν διαβάζεται σίγουρα"
+        x = {**x, **{k: y[k] for k in ("title", "summary", "points", "related_feks", "categories", "ask", "words") if y.get(k)}, "gymnasium": y.get("gymnasium") or x.get("gymnasium"), "until": y.get("until")}
+        doc = doc or {"kind": "circular", "no": "Εγκύκλιος", "act": "", "date": None}
+        act = doc["act"] or clean(y.get("protocol"), 60)
     else:
-        # Για εγκύκλιο αποφασίζει το ίδιο το PDF και όχι το άρθρο, που συχνά αναφέρει αριθμούς άλλων εγγράφων
-        no = "Εγκύκλιος"
-        pdfs = [l for l in dict.fromkeys(links) if re.search(r"\.pdf($|\?)", l, re.I) and l.startswith("https://")]
-        pdfs = [l for l in pdfs[:8] if is_pdf(l)][:2]
-        for l in pdfs:
-            source = l
-            y, _ = read(l, parsers=[{"type": "pdf", "maxPages": PDF_PAGES}])
-            if not y.get("protocol") or key({"no": no, "act": y["protocol"], "date": str(date_of(y) or day), "title": ""}) not in have:
-                break  # αλλιώς το PDF είναι έγγραφο που έχουμε ήδη, δες το επόμενο
-    if y.get("summary"):
-        x = {**x, **{k: y[k] for k in ("title", "summary", "points", "related_feks", "categories") if y.get(k)}}
-        if kind == "circular":
-            day, x["protocol"] = date_of(y) or day, y.get("protocol")
-            x["gymnasium"], x["expired"] = bool(x.get("gymnasium") or y.get("gymnasium")), bool(y.get("expired"))
-    if not source:
-        source, label = url, "Άνοιγμα του δημοσιεύματος"
-    else:
-        label = None
-    if not x.get("gymnasium"):
+        label, act = "Άνοιγμα του δημοσιεύματος", clean(x.get("protocol"), 60)
+        doc = {"kind": "circular", "no": "Εγκύκλιος", "act": act, "date": None}
+    day = doc["date"] or (date_of(y) if source else None) or day
+    if not (gym if gym is not None else x.get("gymnasium")):
         return None, "δεν αφορά Γυμνάσιο"
     if not day or day > TODAY + dt.timedelta(days=1):
         return None, "δεν βρέθηκε σωστή ημερομηνία"
     if day < OLDEST:
         return None, f"παλιό, {day.isoformat()}"
-    if kind == "circular" and x.get("expired"):
-        return None, "έχει λήξει"
+    until = date_of({"date": x.get("until")})
+    if doc["kind"] == "circular" and until and day < until < TODAY and written(until, text):
+        return None, f"έληξε στις {until.isoformat()}"
     cats = [c for c in CATS if c in (x.get("categories") or [])] or ["lei"]
-    f = {"no": no, "date": day.isoformat(), "cats": cats, "act": clean(x.get("protocol"), 60) or "Χωρίς αριθμό πρωτοκόλλου",
+    f = {"no": doc["no"], "date": day.isoformat(), "cats": cats, "act": act or (f"ΦΕΚ {doc['no']}/{day.year}" if doc["kind"] == "fek" else "Χωρίς αριθμό πρωτοκόλλου"),
          "title": clean(x.get("title"), 110), "sum": clean(x.get("summary"), 400),
-         "pts": [clean(p, 260) for p in (x.get("points") or [])[:6] if clean(p, 260)], "url": source, "auto": 1}
-    if kind == "circular":  # η σελίδα δείχνει μαζί την εγκύκλιο και το ΦΕΚ της
+         "pts": [clean(p, 260) for p in (x.get("points") or [])[:6] if clean(p, 260)], "url": source or url, "auto": 1,
+         # με αυτά το «Ρώτησέ με» καταλαβαίνει ερωτήσεις με απλά λόγια
+         "ask": [clean(q, 140) for q in (x.get("ask") or [])[:8] if clean(q, 140)], "words": [clean(w, 40) for w in (x.get("words") or [])[:10] if clean(w, 40)]}
+    if doc["kind"] == "circular":  # η σελίδα δείχνει μαζί την εγκύκλιο και το ΦΕΚ της
         refs = [re.search(r"([ΑΒAB])\W*(\d+)\s*/\s*(\d{4})", str(r)) for r in (x.get("related_feks") or [])[:3]]
-        f["rel"] = [f"{series_of({'fek_series': r[1]})}΄ {int(r[2])}/{r[3]}" for r in refs if r]
+        f["rel"] = linked(text, feks) or [f"{series_of({'fek_series': r[1]})}΄ {int(r[2])}/{r[3]}" for r in refs if r]
     if label:
         f["label"] = label
     if not f["title"] or not f["sum"]:
@@ -216,12 +324,6 @@ def report(log, left):
 REPEAL = re.compile(r"καταργ(?:ειται|ουνται)|παυ(?:ει|ουν) να ισχυ(?:ει|ουν)|ανακαλ(?:ειται|ουνται)|αντικαθιστ(?:αται|ανται)")
 PARTIAL = re.compile(r"αρθρ|\bπαρ\.|παραγραφ|\bπερ\.|περιπτωσ|εδαφι|κεφαλαι|παραρτημα|φραση|πινακα|διαταξ|ωσ προσ|τροποποι|οποι[αο]|συμφωνα|ισχυει|κατα το μερος")
 STOP = re.compile(r"(?<!\bαρ)(?<!\bαριθ)(?<!\bαριθμ)(?<!\bπρωτ)(?<!\bστοιχ)(?<!\bοικ)(?<!\b[α-ω])\.\s+(?=[^\s\d]|\d+\.)|;|(?<!το )(?<!του )\bαρθρο \d+ ")
-
-
-def plain(t):
-    t = re.sub(r"[-\u00ad\u2010]\s*\n\s*", "", t)  # λέξεις κομμένες στο τέλος της γραμμής
-    t = "".join(c for c in unicodedata.normalize("NFD", t.lower()) if not unicodedata.combining(c))
-    return re.sub(r"\s+", " ", t.replace("ς", "σ")).replace("ς", "σ")
 
 
 def clauses(text):
@@ -266,17 +368,6 @@ def repealed_by(text, new, items):
     return gone, [f for f in check if f not in gone]
 
 
-def pdf_text(url):
-    try:
-        import pypdf
-    except ImportError:
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pypdf==6.21.4"],
-                       check=True, timeout=120, env={k: v for k, v in os.environ.items() if k != "FIRECRAWL_API_KEY"})
-        import pypdf
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=90) as r:
-        return "\n".join(p.extract_text() or "" for p in pypdf.PdfReader(io.BytesIO(r.read())).pages)
-
-
 def drop_repealed(data, seen):
     """Κάθε έγγραφο ελέγχεται μία φορά, δωρεάν, χωρίς credits. Όσα φεύγουν κρατιούνται στο data["old"]."""
     for new in sorted(data["feks"], key=lambda f: f["date"]):
@@ -304,12 +395,13 @@ def drop_repealed(data, seen):
 def main():
     if not KEY:
         sys.exit("Λείπει το μυστικό FIRECRAWL_API_KEY. Δες το βήμα 3 στις οδηγίες.")
+    load_pypdf()  # χωρίς αυτό δεν διαβάζονται τα έγγραφα: καλύτερα να σταματήσει κόκκινο παρά να χάνει εγκυκλίους
     html = open(PAGE, encoding="utf-8").read()
     m = re.search(r'(<script type="application/json" id="data">)(.*?)(</script>)', html, re.S)
     data = json.loads(m[2])
     seen = json.load(open(SEEN, encoding="utf-8")) if os.path.exists(SEEN) else {}
     first, ok, log, names = not seen, 0, [], {}
-    found = [l for l in RECHECK if seen.get(l) == "ok"]
+    found = [l for l in RECHECK if seen.get(l) in AGAIN]
     try:
         for name, page, pattern in SOURCES:
             try:
@@ -343,7 +435,7 @@ def main():
         for link in found[:MAX_NEW]:
             print("Διαβάζω:", link)
             try:
-                f, why = process(link, have)
+                f, why = process(link, have, data["feks"])
             except RuntimeError as e:
                 n = seen.get("fail:" + link, 0) + 1  # ξαναδοκιμάζει έως 3 φορές
                 print("  πρόβλημα:", e)
