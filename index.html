@@ -370,7 +370,9 @@ const ansBox=({sure:x,maybe:m})=>x?`<div class="top2"><b>${show(x.q[0])}</b><p>$
  m.length?`<div class="chips may"><span>Μήπως ρωτάς:</span>${m.map(x=>`<button type="button" data-try>${show(x.q[0])}</button>`).join('')}</div>`:'';
 const sayBtn=(f,x)=>`<button type="button" class="say2" data-say="${items.indexOf(f)}"${x?` data-qa="${f.qa.indexOf(x)}"`:''}>Άκουσέ το</button>`;
 // Φωνή: ό,τι προσφέρει ο browser. Αν λείπει κάτι, το αντίστοιχο κουμπί δεν εμφανίζεται.
-const synth=window.speechSynthesis,voice=()=>synth&&synth.getVoices().find(v=>/^el/i.test(v.lang));
+const synth=window.speechSynthesis,GOOD=/natural|online|google|siri|enhanced|premium|neural/i,voice=()=>{const v=synth?synth.getVoices().filter(v=>/^el/i.test(v.lang)):[];return v.find(x=>GOOD.test(x.name))||v[0]};
+// Μετά από ερώτηση με φωνή διαβάζει την απάντηση μόνη της μόνο αν η συσκευή έχει φυσική ελληνική φωνή. Το «Άκουσέ το» μένει πάντα.
+const clear=()=>{const v=voice();return!!v&&GOOD.test(v.name)};
 const mute=()=>document.body.classList.toggle('mute',!voice());
 mute();if(synth)synth.onvoiceschanged=mute;
 const speak=t=>{const v=voice();if(!v)return;synth.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang='el-GR';synth.speak(u)};
@@ -392,7 +394,23 @@ const hitCard=(f,text='')=>{const x=answer(f,text),top=x.sure?[]:matching(ix,f,t
 const settle=b=>{$('log').scrollTop+=b.previousElementSibling.getBoundingClientRect().top-$('log').getBoundingClientRect().top-14};
 const cards=(f,text)=>{for(const x of f)$('log').insertAdjacentHTML('beforeend',hitCard(x,text))};
 const reply=text=>{const r=rank(ix,text),b=bubble(r.length?'Μάλλον ψάχνεις:':'Δεν βρήκα κάτι σχετικό. Δοκίμασε με άλλα λόγια.');cards(r,text);settle(b);return r};
-const ask=text=>{bubble(esc(text),true);return reply(text)};
+// Παρακούσματα: «συν ό,τι» → «συνοδοί». Ό,τι δεν υπάρχει στα έγγραφα συγκρίνεται, όπως ακούγεται, με τις λέξεις που υπάρχουν.
+const WORD=/[α-ωά-ώϊϋΐΰ]+/gi,snd=x=>fold(norm(x)).replace(/[δθ]/g,'τ').replace(/[γχ]/g,'κ').replace(/β/g,'φ').replace(/ζ/g,'σ'),vocab=new Map(),roots=new Set();
+for(const f of items)for(const w of [f.title,f.sum,...f.pts,...f.ask||[],...f.words||[],...(f.qa||[]).flatMap(x=>[...x.q,x.a])].join(' ').match(WORD)||[]){const n=norm(w);roots.add(stem(n));if(n.length<5||STOP.has(n))continue;const k=snd(w),v=vocab.get(k);v?v.n++:vocab.set(k,{w:w.toLowerCase(),n:1})}
+const strange=w=>w.length>1&&!STOP.has(norm(w))&&!roots.has(stem(norm(w))),odd=text=>(text.match(WORD)||[]).some(strange);
+const mend=text=>{
+ const t=[...text.matchAll(WORD)].map(m=>({w:m[0],i:m.index,e:m.index+m[0].length,odd:strange(m[0])})),found=[];
+ t.forEach((a,i)=>{for(let n=1;n<=4&&i+n<=t.length;n++){const part=t.slice(i,i+n);const od=part.some(x=>x.odd);if(!od&&n<2)continue;
+  const h=part.map(x=>snd(x.w)).join('');if(h.length<5)continue;const lim=!od?0:h.length>9?2:h.length>5?1:0;let b=null;
+  for(const[k,v]of vocab){if(k[0]!==h[0])continue;for(let d=0;d<=lim;d++)if(near(h,k,d)){if(!b||d<b.d||d===b.d&&v.n>b.n)b={d,n:v.n,w:v.w};break}}
+  if(b)found.push({...b,i,len:n,s:a.i,e:part[n-1].e})}});
+ found.sort((x,y)=>x.d-y.d||y.len-x.len);const used=new Set(),ok=[];
+ for(const f of found){const at=[...Array(f.len).keys()].map(k=>f.i+k);if(at.some(k=>used.has(k)))continue;at.forEach(k=>used.add(k));ok.push(f)}
+ return ok.sort((x,y)=>y.s-x.s).reduce((s,f)=>s.slice(0,f.s)+f.w+s.slice(f.e),text)};
+// Από όσα μπορεί να άκουσε ο browser, κρατά αυτό που έχει έτοιμη απάντηση, αλλιώς το πρώτο που βρίσκει έγγραφο
+const clearest=all=>{const c=[...new Set([...all,...all.map(mend)])].filter(Boolean),r=c.map(t=>({t,r:rank(ix,t)}));
+ return(r.find(x=>x.r[0]&&answer(x.r[0],x.t).sure)||r.find(x=>x.r.length&&all.includes(x.t))||r.find(x=>x.r.length&&!odd(x.t))||r[0]).t};
+const ask=text=>{bubble(esc(text),true);return reply(clearest([text]))};
 const status=t=>{$('cs').textContent=t};
 const openChat=from=>{if($('chat').open)return;const b=from.getBoundingClientRect();$('chat').style.setProperty('--x',b.x+b.width/2+'px');$('chat').style.setProperty('--y',b.y+b.height/2+'px');if(!$('log').children.length)bubble(`Γεια! Πες μου τι ψάχνεις και θα σου βρω το ΦΕΚ ή την εγκύκλιο.<div class="chips">${TRY.map(t=>`<button type="button" data-try>${t}</button>`).join('')}</div>`);
  $('chat').showModal();(SR?$('cmic'):$('ci')).focus()};
@@ -405,13 +423,13 @@ const cancel=()=>{if(rec){rec.off=true;rec.abort()}};
 const listen=()=>{
  if(rec){rec.stop();return}
  if(synth)synth.cancel();
- let heard='',why='',live=null,open=false;const me=rec=new SR();me.lang='el-GR';me.interimResults=true;
+ let heard='',all=[],why='',live=null,open=false;const me=rec=new SR();me.lang='el-GR';me.interimResults=true;me.maxAlternatives=5;
  const done=()=>{rec=null;$('cmic').setAttribute('aria-pressed',false)};
- me.onresult=e=>{heard=[...e.results].map(x=>x[0].transcript).join(' ').trim();if(!heard)return;live=live||bubble('',true);live.classList.add('live');live.textContent=heard;live.scrollIntoView({block:'end'})};
+ me.onresult=e=>{all=[0,1,2,3,4].map(i=>[...e.results].map(x=>(x[i]||x[0]).transcript).join(' ').trim());heard=all[0];if(!heard)return;live=live||bubble('',true);live.classList.add('live');live.textContent=heard;live.scrollIntoView({block:'end'})};
  me.onaudiostart=()=>{open=true};me.onerror=e=>{why=e.error};
  me.onend=()=>{if(rec===me)done();if(me.off){if(live)live.remove();return}
   if(!heard){status(WHY[why||(open?'no-speech':'audio-capture')]||`Το μικρόφωνο δεν δούλεψε (${why}). Γράψε την ερώτησή σου.`);return}
-  live.classList.remove('live');status('');const r=reply(heard);speak(r[0]?told(r[0],answer(r[0],heard).sure)||name(r[0]):'Δεν βρήκα κάτι σχετικό.')};
+  heard=clearest(all);live.textContent=heard;live.classList.remove('live');status('');const r=reply(heard);if(clear())speak(r[0]?told(r[0],answer(r[0],heard).sure)||name(r[0]):'Δεν βρήκα κάτι σχετικό.')};
  $('cmic').setAttribute('aria-pressed',true);status('Σε ακούω…');
  try{me.start()}catch{done();status(WHY['service-not-allowed'])}
 };
