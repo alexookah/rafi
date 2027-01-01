@@ -5,7 +5,9 @@ import datetime as dt, functools, io, json, os, re, subprocess, sys, tempfile, t
 PAGE, SEEN = "index.html", "seen.json"
 KEY = os.environ.get("FIRECRAWL_API_KEY", "").strip()
 MAX_NEW = 8      # πόσα νέα δημοσιεύματα διαβάζει κάθε φορά (όριο για τα δωρεάν credits)
-PDF_PAGES = 8    # πόσες σελίδες διαβάζει από κάθε PDF
+PDF_PAGES = 20   # από πόσες σελίδες κάθε PDF βγαίνει η περίληψη (περίπου 1 credit η σελίδα)
+PDF_LESS = 8     # τόσες όταν λιγοστεύουν τα credits του μήνα ή όταν το μεγάλο διάβασμα αποτύχει
+LOW_CREDITS = 300  # κάτω από τόσα credits θεωρούνται λίγα
 TODAY = dt.date.today()
 # Δέχεται ό,τι βγήκε μέσα στη σχολική χρονιά, και πάντα τις τελευταίες 60 ημέρες
 OLDEST = min(dt.date(TODAY.year - (TODAY.month < 9), 9, 1), TODAY - dt.timedelta(days=60))
@@ -65,9 +67,9 @@ class NoCredits(Exception):
     pass
 
 
-def scrape(url, formats, **extra):
+def scrape(url, formats, tries=3, **extra):
     body = json.dumps({"url": url, "formats": formats, **extra}).encode()
-    for attempt in range(3):
+    for attempt in range(tries):
         req = urllib.request.Request("https://api.firecrawl.dev/v2/scrape", body,
             {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
         try:
@@ -82,10 +84,10 @@ def scrape(url, formats, **extra):
                 sys.exit("Το κλειδί του Firecrawl δεν είναι σωστό. Έλεγξε το μυστικό FIRECRAWL_API_KEY.")
             if e.code == 402:
                 raise NoCredits
-            if e.code not in (408, 429, 500, 502, 503) or attempt == 2:
+            if e.code not in (408, 429, 500, 502, 503) or attempt == tries - 1:
                 raise RuntimeError(f"Firecrawl {e.code}")
         except OSError as e:
-            if attempt == 2:
+            if attempt == tries - 1:
                 raise RuntimeError(str(e))
         time.sleep(20 * (attempt + 1))
 
@@ -93,6 +95,36 @@ def scrape(url, formats, **extra):
 def read(url, **extra):
     d = scrape(url, [{"type": "json", "schema": SCHEMA, "prompt": PROMPT}, "links"], **extra)
     return d.get("json") or {}, d.get("links") or []
+
+
+def credits_left():
+    """Πόσα credits μένουν αυτόν τον μήνα, ή None αν δεν απαντήσει το Firecrawl."""
+    req = urllib.request.Request("https://api.firecrawl.dev/v2/team/credit-usage", headers={"Authorization": "Bearer " + KEY})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return int(json.load(r)["data"]["remainingCredits"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def read_pdf(url):
+    """Διαβάζει το έγγραφο για την περίληψη. Επιστρέφει (απάντηση, [σελίδες που διαβάστηκαν, σύνολο] ή None αν διαβάστηκε όλο)."""
+    total, pages = PAGES.get(url, 0), PDF_PAGES
+    if not 0 < total <= PDF_LESS:  # στα μικρά έγγραφα δεν αλλάζει τίποτα
+        left = credits_left()
+        if left is None or left < LOW_CREDITS:
+            pages = PDF_LESS
+            print(f"  φρένο: μένουν {'άγνωστα' if left is None else left} credits, η περίληψη βγαίνει από τις πρώτες {pages} σελίδες")
+    ask = lambda n, **e: read(url, parsers=[{"type": "pdf", "maxPages": n}], timeout=170000, **e)[0]
+    if pages > PDF_LESS:
+        try:
+            y = ask(pages, tries=1)
+        except RuntimeError as e:
+            print(f"  δεν διαβάστηκαν {pages} σελίδες ({e}), δοκιμάζω τις πρώτες {PDF_LESS}")
+            pages, y = PDF_LESS, ask(PDF_LESS)
+    else:
+        y = ask(pages)
+    return y, [pages, total] if total > pages else None
 
 
 def fek_url(series, number, year):
@@ -158,11 +190,16 @@ def load_pypdf():
     return pypdf
 
 
+PAGES = {}  # πόσες σελίδες έχει κάθε PDF που άνοιξε
+
+
 @functools.lru_cache(maxsize=None)
-def pdf_text(url):
-    url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
+def pdf_text(link):
+    url = urllib.parse.quote(link, safe="%/:=&?~#+!$,;'@()*[]")
     with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=90) as r:
-        return "\n".join(p.extract_text() or "" for p in load_pypdf().PdfReader(io.BytesIO(r.read())).pages)
+        pages = load_pypdf().PdfReader(io.BytesIO(r.read())).pages
+    PAGES[link] = len(pages)
+    return "\n".join(p.extract_text() or "" for p in pages)
 
 
 MONTHS = ["ιανουαριου", "φεβρουαριου", "μαρτιου", "απριλιου", "μαιου", "ιουνιου", "ιουλιου", "αυγουστου", "σεπτεμβριου", "οκτωβριου", "νοεμβριου", "δεκεμβριου"]
@@ -283,14 +320,14 @@ def process(url, have, feks):
     if not source and kind != "circular":
         return None, "δεν βρέθηκε επίσημο έγγραφο στη σελίδα"
     if source:
-        y, _ = read(source, parsers=[{"type": "pdf", "maxPages": PDF_PAGES}])
+        y, cut = read_pdf(source)
         if not doc and not (y.get("kind") == "circular" and y.get("protocol") and date_of(y)):
             return None, "το PDF είναι σαρωμένο και δεν διαβάζεται σίγουρα"
         x = {**x, **{k: y[k] for k in ("title", "summary", "points", "related_feks", "categories", "ask", "words") if y.get(k)}, "gymnasium": y.get("gymnasium") or x.get("gymnasium"), "until": y.get("until")}
         doc = doc or {"kind": "circular", "no": "Εγκύκλιος", "act": "", "date": None}
         act = doc["act"] or clean(y.get("protocol"), 60)
     else:
-        label, act = "Άνοιγμα του δημοσιεύματος", clean(x.get("protocol"), 60)
+        cut, label, act = None, "Άνοιγμα του δημοσιεύματος", clean(x.get("protocol"), 60)
         doc = {"kind": "circular", "no": "Εγκύκλιος", "act": act, "date": None}
     day = doc["date"] or (date_of(y) if source else None) or day
     if not (gym if gym is not None else x.get("gymnasium")):
@@ -318,6 +355,8 @@ def process(url, have, feks):
             f["cats"] = list(home[0]["cats"])
     if label:
         f["label"] = label
+    if cut:
+        f["cut"] = cut  # η κάρτα γράφει από πόσες σελίδες βγήκε η περίληψη
     if not f["title"] or not f["sum"]:
         return None, "δεν βγήκε περίληψη"
     if key(f) in have:

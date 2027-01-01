@@ -262,7 +262,7 @@ const refs=f=>fek(f)?[]:(f.rel||[]).map(k=>by[k]).filter(Boolean),home=f=>{const
 const kids=f=>items.filter(x=>home(x)===f),last=f=>[f,...kids(f)].map(x=>x.date).sort().pop();
 const groups=items.filter(f=>!home(f)).sort((a,b)=>last(b).localeCompare(last(a)));
 const isNew=f=>(Date.now()-day(f.date))/864e5<30?'<span class="new">Νέο</span>':'';
-const note=f=>f.auto?'<p class="meta">Αυτόματη περίληψη, δεν έχει ελεγχθεί ακόμη.</p>':'';
+const note=f=>f.auto?`<p class="meta">Αυτόματη περίληψη, δεν έχει ελεγχθεί ακόμη.${f.cut?` Βγήκε από τις πρώτες ${+f.cut[0]} σελίδες του εγγράφου, που έχει συνολικά ${+f.cut[1]}.`:''}</p>`:'';
 const pts=f=>`<ul>${f.pts.map(p=>`<li${p.startsWith('Λεωφορείο')?' style="font-weight:700"':''}>${show(p)}</li>`).join('')}</ul>`;
 const link=f=>`<a class="open" href="${safe(f.url)}" target="_blank" rel="noopener">${esc(f.label||(fek(f)?'Άνοιγμα από το Εθνικό Τυπογραφείο':'Άνοιγμα της εγκυκλίου'))}</a>`;
 // ---- Αναζήτηση: χωρίς τόνους, σε κάθε κλίση, με λάθη ορθογραφίας, με λατινικά γράμματα και με συνώνυμα ----
