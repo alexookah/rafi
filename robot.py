@@ -53,7 +53,7 @@ PROMPT = ("Η σελίδα αφορά ίσως ένα επίσημο έγγρα�
     "until: YYYY-MM-DD, η τελευταία ημερομηνία μετά την οποία το έγγραφο δεν χρειάζεται πια σε κανέναν. Κενό αν ισχύει όλη τη χρονιά ή αν δεν γράφεται. "
     "date: ημερομηνία ΤΟΥ ΕΓΓΡΑΦΟΥ ως YYYY-MM-DD (για ΦΕΚ, η ημερομηνία του ΦΕΚ). "
     "protocol: ο αριθμός πρωτοκόλλου ή απόφασης ΑΥΤΟΥ του εγγράφου. Ποτέ ο αριθμός άλλου εγγράφου που απλώς αναφέρεται. Αν δεν γράφεται, κενό. "
-    "title: έως 70 χαρακτήρες, απλά ελληνικά, το θέμα και όχι η λέξη εγκύκλιος. summary: δύο σύντομες προτάσεις που λένε σε διευθυντή Γυμνασίου τι αλλάζει ή τι πρέπει να κάνει. "
+    "title: έως 60 χαρακτήρες, με δικά σου απλά λόγια και όχι αντιγραφή του θέματος, π.χ. Επισκέψεις της Γ΄ Γυμνασίου σε ΕΠΑΛ. summary: δύο σύντομες προτάσεις που λένε σε διευθυντή Γυμνασίου τι αλλάζει ή τι πρέπει να κάνει. "
     "related_feks: μόνο για εγκύκλιο, το ΦΕΚ που εξηγεί ή εφαρμόζει, γραμμένο ως Β 5237/2026 (έως 3, αλλιώς κενό). "
     "points: έως 5 ολόκληρες προτάσεις, η καθεμία με κάτι συγκεκριμένο: ποιος κάνει τι, έως πότε, πόσοι. Ημερομηνίες και αριθμοί ακριβώς όπως γράφονται. Όχι τίτλοι κεφαλαίων και όχι γενικότητες. "
     "ask: 5 έως 8 σύντομες ερωτήσεις που θα έκανε προφορικά ένας διευθυντής και τις απαντά το ίδιο το έγγραφο, με καθημερινά λόγια. "
@@ -210,6 +210,20 @@ def for_gymnasium(text):
     return None
 
 
+def private_only(text):
+    """True όταν το θέμα της εγκυκλίου είναι μόνο ιδιωτικά σχολεία ή τμήματα International Baccalaureate."""
+    p = plain(text)
+    at = p.find("θεμα")
+    t = p[at:at + 350] if at >= 0 else ""
+    return bool(re.search(r"ιδιωτικ|baccalaureate", t)) and "δημοσι" not in t
+
+
+def short(x, n):
+    """Κόβει σε ολόκληρη λέξη, όχι στη μέση."""
+    x = clean(x, 400)
+    return x if len(x) <= n else x[:n].rsplit(" ", 1)[0].rstrip(" ,.–-/(") + "…"
+
+
 def linked(text, feks):
     """Τα ΦΕΚ της σελίδας που αναφέρει η εγκύκλιος. Αν κάποιο γράφεται στο θέμα της, μετράει μόνο αυτό."""
     p = plain(text)
@@ -281,6 +295,8 @@ def process(url, have, feks):
     day = doc["date"] or (date_of(y) if source else None) or day
     if not (gym if gym is not None else x.get("gymnasium")):
         return None, "δεν αφορά Γυμνάσιο"
+    if doc["kind"] == "circular" and private_only(text):
+        return None, "αφορά μόνο ιδιωτικά σχολεία ή τμήματα IB"
     if not day or day > TODAY + dt.timedelta(days=1):
         return None, "δεν βρέθηκε σωστή ημερομηνία"
     if day < OLDEST:
@@ -290,13 +306,16 @@ def process(url, have, feks):
         return None, f"έληξε στις {until.isoformat()}"
     cats = [c for c in CATS if c in (x.get("categories") or [])] or ["lei"]
     f = {"no": doc["no"], "date": day.isoformat(), "cats": cats, "act": act or (f"ΦΕΚ {doc['no']}/{day.year}" if doc["kind"] == "fek" else "Χωρίς αριθμό πρωτοκόλλου"),
-         "title": clean(x.get("title"), 110), "sum": clean(x.get("summary"), 400),
+         "title": short(x.get("title"), 90), "sum": clean(x.get("summary"), 400),
          "pts": [clean(p, 260) for p in (x.get("points") or [])[:6] if clean(p, 260)], "url": source or url, "auto": 1,
          # με αυτά το «Ρώτησέ με» καταλαβαίνει ερωτήσεις με απλά λόγια
          "ask": [clean(q, 140) for q in (x.get("ask") or [])[:8] if clean(q, 140)], "words": [clean(w, 40) for w in (x.get("words") or [])[:10] if clean(w, 40)]}
     if doc["kind"] == "circular":  # η σελίδα δείχνει μαζί την εγκύκλιο και το ΦΕΚ της
         refs = [re.search(r"([ΑΒAB])\W*(\d+)\s*/\s*(\d{4})", str(r)) for r in (x.get("related_feks") or [])[:3]]
         f["rel"] = linked(text, feks) or [f"{series_of({'fek_series': r[1]})}΄ {int(r[2])}/{r[3]}" for r in refs if r]
+        home = [q for q in feks if f"{q['no']}/{q['date'][:4]}" in f["rel"]]
+        if len(home) == 1:  # μπαίνει στα κλασέρ του ΦΕΚ που συνοδεύει
+            f["cats"] = list(home[0]["cats"])
     if label:
         f["label"] = label
     if not f["title"] or not f["sum"]:
