@@ -48,7 +48,12 @@ h1{margin-left:-.052em;font-size:clamp(36px,5.2vw,58px);line-height:1.04;font-we
 .top input{font:inherit;width:270px;max-width:100%;height:46px;padding:0 18px;border:1.5px solid #cdbfd0;border-radius:23px;background:#fff;color:var(--ink)}
 input::placeholder{color:#7b6c85;opacity:1}
 #fab{position:fixed;z-index:5;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;height:60px;padding:0 24px 0 20px;border:3px solid #fff;border-radius:30px;background:var(--link);color:#fff;font:inherit;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 6px 22px #3b2d4755}
-#fab:hover{background:var(--ink)}#fab svg,#chat button>svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#fab:hover{background:var(--ink)}
+/* Ένα απαλό κύμα γύρω από το κουμπί κάθε 5 δευτερόλεπτα, μέχρι να το ανοίξει κάποιος μία φορά */
+#fab{animation:nod 5s ease-in-out 2s infinite}#fab::after{content:"";position:absolute;inset:-3px;border-radius:33px;border:4px solid var(--link);opacity:0;pointer-events:none;animation:wave 5s ease-out 2s infinite}
+#fab.calm,#fab.calm::after{animation:none}
+@keyframes wave{0%{opacity:.75;transform:none}30%,100%{opacity:0;transform:scale(1.22,1.65)}}@keyframes nod{0%,22%,100%{transform:none}8%{transform:translateY(-7px)}16%{transform:translateY(1px)}}
+#fab svg,#chat button>svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 footer{padding-bottom:110px!important}
 body:has(#chat[open]){overflow:hidden}
 #chat{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:linear-gradient(#fde9e0,var(--wall));color:var(--ink)}
@@ -126,7 +131,7 @@ aside nav{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}aside a.big{padd
 @media(max-width:680px){aside{padding-inline:20px}header .in{grid-template-columns:minmax(0,1fr);gap:30px}.say{padding:0}.shelf{justify-content:center;gap:7px}.kl{flex:1 1 0;max-width:86px;height:224px;padding:12px 8px}.kl:nth-of-type(2){height:210px}.kl:nth-of-type(4){height:217px}.kl span{font-size:15.5px}.kl i{width:32px;height:32px;margin-top:8px;font-size:15px}.hint{justify-content:center;margin-bottom:32px}.hint span{width:100%;max-width:365px;font-size:18px;padding-inline:10px}
 .main{padding-block:44px}.top input{width:100%}article{grid-template-columns:minmax(0,1fr);gap:14px}.tag{display:inline-flex;gap:10px;align-items:baseline;justify-self:start;padding:6px 14px}.tag b{font-size:18px}.side{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.plus{width:auto;margin:0;padding:6px 14px}.grp{padding-inline:14px}
 .news .in{grid-template-columns:minmax(0,1fr)}.hitc{grid-template-columns:minmax(0,1fr);gap:12px;padding:16px 16px 10px}.hitc .tag{display:inline-flex}#fab{height:52px;padding:0 18px 0 15px;font-size:16px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+@media(prefers-reduced-motion:reduce){*,#fab::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADbElEQVR4AexXS0iUURg99/fXzPJRhJVBJVQUkUWrCHpQ9CYI2gU9qFUQbWoXSbULih6roKCgZUS06TGrNEgqqnEyopQcS3J8gKNp6sz43+65emX+O/2aj3HV4Pnvuefc+53DrwvHQdpHNn4oSdZHLio8TzbUtiYbInJqoGbVR56ruReZkRaJkQKphsieVMr5BIFKhZ2AKMWUfdQsgZ1qbiUzmGVG6wLJ+rpdEngCIcqMkbVVZTDLlHBkU2QOhHc3a4EBg6WUd+SPT3OdZEoeVWcWKkzvj3oTyUTqiAOJDenJjd1A5VuBszV+UKOXfvZvvHmgGzd+vMHlplc+UKPnu6Oy+TfgK/CuQ+B3yndMb6jR05tRHnU97ej3MgdQo2dd3eAIiCXpYmFe+s7P6UmvH8nu10h0VflAjd5sN3iA7TGbb8CfMrw7tX0xrh9aqUE+LGOwtw4DnSEk4tU+UKNnzh1etw/ntp7QIDe6vQYWsA+avef1GpqxjuZlHB4Wxl1g+B7yFmxB/tKDGuRGH+86iQKbdThL5C3YPN7ckfMTLjAyYZLkf4HAN/DmWxeefezQIB/vm66N1eNl9IMGedD94AKNaQUUtwckYtXojz7UILf9SOwrqqPvNcht3+wDC5gDQWsiVqXDWYI86NxY+oQLjDX4X/3AAgO/4vh8/6YGuT2wPe7hzLUeDXLb74v34dW1Fxrktm/2gQU6al+jt+W7Brm5YNZQTQJfmjwNcqObtbkmiq6mTg1yo9trYIE5K9Ygt7BYg9y+uLEiF/NKhAa57c+vKMOMkpka5LZv9oEFCkrLsPbkeQ1yc8Gs5YtycO9CoQa50c1atKgY2y7s1iA3ur0GFrAPZmufUWBFkUSBmxlHjV5OfjmEMzPjADV6S/OLke9kDqBGz77IAq0Uu9saEX5yE51VV3EgdgWHOvygRq829ABfwgJfIwU+UKPXFrqNTeGX2BGp8YEaPWYwi5kKreqfUhlWBL3xFniDSdKsghnM0iFShtUbELrArJKFcHJytZ7NBzOYNZQhwo7r5t4CZLyotBzr9p7G+v1nsgpmMIuZzHZE+aqogHMc0/wRUhxjtvoVAO6yNY8EsBdS/sx6D5XBLHd5xWNmOXwQ7rKKp67rrVbflC4phNQraqM+WQzdl216psQlZjBrSAf+AAAA//9YkMdJAAAABklEQVQDAJeKAt9eDYHiAAAAAElFTkSuQmCC">
@@ -411,7 +416,8 @@ const listen=()=>{
  try{me.start()}catch{done();status(WHY['service-not-allowed'])}
 };
 if(SR){$('cmic').hidden=$('micn').hidden=false;$('cmic').onclick=listen}
-$('fab').onclick=()=>openChat($('fab'));
+const calm=()=>$('fab').classList.add('calm');try{if(localStorage.rafiAsk)calm()}catch{}
+$('fab').onclick=()=>{calm();try{localStorage.rafiAsk=1}catch{}openChat($('fab'))};
 // Το μικρόφωνο κλείνει αμέσως, όπως κι αν κλείσει το παράθυρο (κουμπί, Esc, σύνδεσμος)
 const hush=()=>{cancel();if(synth)synth.cancel();status('')};
 $('cx').onclick=()=>{hush();$('chat').close()};$('chat').oncancel=$('chat').onclose=hush;
