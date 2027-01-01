@@ -5,7 +5,8 @@ import datetime as dt, functools, io, json, os, re, subprocess, sys, tempfile, t
 PAGE, SEEN = "index.html", "seen.json"
 KEY = os.environ.get("FIRECRAWL_API_KEY", "").strip()
 MAX_NEW = 8      # πόσα νέα δημοσιεύματα διαβάζει κάθε φορά (όριο για τα δωρεάν credits)
-PDF_PAGES = 8    # πόσες σελίδες διαβάζει από κάθε PDF
+PDF_PAGES = 150  # πόσες σελίδες διαβάζει το πολύ από κάθε PDF (περίπου 1 credit η σελίδα)
+PDF_LESS = 8     # αν το μεγάλο διάβασμα αποτύχει, διαβάζει μόνο τις πρώτες
 TODAY = dt.date.today()
 # Δέχεται ό,τι βγήκε μέσα στη σχολική χρονιά, και πάντα τις τελευταίες 60 ημέρες
 OLDEST = min(dt.date(TODAY.year - (TODAY.month < 9), 9, 1), TODAY - dt.timedelta(days=60))
@@ -65,13 +66,13 @@ class NoCredits(Exception):
     pass
 
 
-def scrape(url, formats, **extra):
+def scrape(url, formats, tries=3, wait=180, **extra):
     body = json.dumps({"url": url, "formats": formats, **extra}).encode()
-    for attempt in range(3):
+    for attempt in range(tries):
         req = urllib.request.Request("https://api.firecrawl.dev/v2/scrape", body,
             {"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=180) as r:
+            with urllib.request.urlopen(req, timeout=wait) as r:
                 data = json.load(r).get("data") or {}
             code = (data.get("metadata") or {}).get("statusCode") or 200
             if code >= 400:
@@ -82,17 +83,29 @@ def scrape(url, formats, **extra):
                 sys.exit("Το κλειδί του Firecrawl δεν είναι σωστό. Έλεγξε το μυστικό FIRECRAWL_API_KEY.")
             if e.code == 402:
                 raise NoCredits
-            if e.code not in (408, 429, 500, 502, 503) or attempt == 2:
+            if e.code not in (408, 429, 500, 502, 503) or attempt == tries - 1:
                 raise RuntimeError(f"Firecrawl {e.code}")
         except OSError as e:
-            if attempt == 2:
+            if attempt == tries - 1:
                 raise RuntimeError(str(e))
         time.sleep(20 * (attempt + 1))
 
 
 def read(url, **extra):
     d = scrape(url, [{"type": "json", "schema": SCHEMA, "prompt": PROMPT}, "links"], **extra)
-    return d.get("json") or {}, d.get("links") or []
+    x, m = d.get("json") or {}, d.get("metadata") or {}
+    done, total = m.get("numPages") or 0, m.get("totalPages") or 0
+    return {**x, "cut": [done, total] if 0 < done < total else None}, d.get("links") or []
+
+
+def read_pdf(url):
+    """Διαβάζει ολόκληρο το έγγραφο. Αν δεν γίνεται, τις πρώτες σελίδες. Το cut γράφει πόσες διαβάστηκαν, αν κόπηκε."""
+    parsers = lambda pages: [{"type": "pdf", "maxPages": pages}]
+    try:
+        return read(url, parsers=parsers(PDF_PAGES), tries=1, wait=330, timeout=300000)  # έως 5 λεπτά, το μέγιστο του Firecrawl
+    except RuntimeError as e:
+        print(f"  δεν διαβάστηκε ολόκληρο ({e}), δοκιμάζω τις πρώτες {PDF_LESS} σελίδες")
+        return read(url, parsers=parsers(PDF_LESS))
 
 
 def fek_url(series, number, year):
@@ -283,7 +296,7 @@ def process(url, have, feks):
     if not source and kind != "circular":
         return None, "δεν βρέθηκε επίσημο έγγραφο στη σελίδα"
     if source:
-        y, _ = read(source, parsers=[{"type": "pdf", "maxPages": PDF_PAGES}])
+        y, _ = read_pdf(source)
         if not doc and not (y.get("kind") == "circular" and y.get("protocol") and date_of(y)):
             return None, "το PDF είναι σαρωμένο και δεν διαβάζεται σίγουρα"
         x = {**x, **{k: y[k] for k in ("title", "summary", "points", "related_feks", "categories", "ask", "words") if y.get(k)}, "gymnasium": y.get("gymnasium") or x.get("gymnasium"), "until": y.get("until")}
@@ -318,6 +331,8 @@ def process(url, have, feks):
             f["cats"] = list(home[0]["cats"])
     if label:
         f["label"] = label
+    if source and y.get("cut"):
+        f["cut"] = y["cut"]  # η σελίδα γράφει πόσες σελίδες διαβάστηκαν
     if not f["title"] or not f["sum"]:
         return None, "δεν βγήκε περίληψη"
     if key(f) in have:
